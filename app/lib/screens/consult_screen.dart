@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
 import '../lang.dart';
+import '../records/records.dart';
+import '../records/records_screens.dart';
 import '../session.dart';
 import '../speech/speech.dart';
 import '../speech/voice.dart';
@@ -14,8 +16,13 @@ import 'clinician_panel.dart';
 /// Consultation mode: the device listens to the conversation and the
 /// clinician's panel updates as it goes.
 class ConsultScreen extends StatefulWidget {
-  const ConsultScreen({super.key, this.session, this.ownsSession = false, this.exampleId});
+  const ConsultScreen({super.key, this.session, this.ownsSession = false, this.exampleId, this.patient, this.preVisitReportId});
   final Session? session;
+
+  /// The patient, when known (a pre-visit they sent): their history shows
+  /// above the panel and the report goes straight into it.
+  final Patient? patient;
+  final String? preVisitReportId;
 
   /// Take over a session handed on by another screen and dispose of it here.
   final bool ownsSession;
@@ -177,6 +184,13 @@ class _ConsultScreenState extends State<ConsultScreen> {
   /// Titles are in English, for the evaluation report.
   String _titlePt(Map<String, dynamic> c) => '${c['id']} · ${c['title']}';
 
+  Future<void> _report() async {
+    _speech.stop();
+    setState(() => _listening = false);
+    await Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => ReportScreen(session: _session, patient: widget.patient)));
+  }
+
   void _ask(String question) {
     _session.add(Speaker.clinician, question);
     setState(() => _speaker = Speaker.patient);
@@ -198,7 +212,11 @@ class _ConsultScreenState extends State<ConsultScreen> {
             input: _input,
             onSend: _send,
           );
-          final panel = ClinicianPanel(session: _session, onAsk: _ask);
+          final patient = widget.patient;
+          final panel = Column(children: [
+            if (patient != null) HistoryStrip(patient: patient, excludeReportId: widget.preVisitReportId),
+            Expanded(child: ClinicianPanel(session: _session, onAsk: _ask)),
+          ]);
           final actions = [
             if (_voice.available)
               _transcribing
@@ -214,6 +232,11 @@ class _ConsultScreenState extends State<ConsultScreen> {
                       icon: Icon(_scribing ? Icons.stop_circle : Icons.graphic_eq, color: _scribing ? C.alarm : null),
                       onPressed: _toggleScribe,
                     ),
+            IconButton(
+              tooltip: context.tr('Relatório clínico', 'Clinical report'),
+              icon: const Icon(Icons.assignment_outlined),
+              onPressed: _session.turns.isEmpty ? null : _report,
+            ),
             IconButton(tooltip: context.tr('Casos de exemplo', 'Example cases'), icon: const Icon(Icons.library_books_outlined), onPressed: _examples),
             IconButton(tooltip: context.tr('Limpar', 'Clear'), icon: const Icon(Icons.delete_sweep_outlined), onPressed: _session.clear),
           ];

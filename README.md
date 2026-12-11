@@ -11,7 +11,13 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 ## One app, two moments
 
 - **Consultation:** the device sits on the desk and listens. Tap *Doctor* or *Patient* for who is speaking (the browser's speech recognition can't tell voices apart). The clinician's panel updates as they talk, and its suggested questions can be tapped straight into the conversation.
-- **Pre-visit:** in the waiting room or at home, the app interviews the patient: safety questions first (chest pain → does it spread to the arm? any sweating?), then whatever best separates the possibilities. Big yes/no buttons, or answer in your own words. If an emergency red flag fires, the patient is told what to do (alert staff, call 112), never why. At the end, *Send to the doctor* opens the same clinician panel.
+- **Pre-visit:** in the waiting room or at home, the app interviews the patient: safety questions first (chest pain → does it spread to the arm? any sweating?), then whatever best separates the possibilities. Big yes/no buttons, or answer in your own words. If an emergency red flag fires, the patient is told what to do (alert staff, call 112), never why. At the end, the patient gives their name (and optionally health number and birth year) and *Send to the doctor* opens the same clinician panel.
+
+## Clinical report and patient history
+
+- **Report:** at the end of a consultation the clinician opens the report. Red flags, complaints with the patient's own words, stated details, what the patient denies and the suggested hypotheses are filled in from the conversation; the clinician writes the assessment and the plan. It can be copied as plain text.
+- **History:** every pre-visit and report is kept per patient, newest first, with complaints that keep coming back. The same health number is the same patient; without one, the same name and birth year are. When a known patient's pre-visit is opened, a strip above the panel shows their last visit.
+- Each report is a snapshot: a later version of the rules never rewrites an old one. In this demo the records stay in the browser (localStorage); a real deployment would write to the institution's clinical record.
 
 ## Portuguese and English
 
@@ -80,4 +86,4 @@ Setup is in the comment at the top of [worker/worker.js](worker/worker.js) and i
 
 - Run the challenge set with the model and publish the before/after.
 - An English challenge set, written to break the English lexicon.
-- Patient and clinician on different devices (a small sync service).
+- Patient and clinician on different devices, and records shared between them (a small sync service).

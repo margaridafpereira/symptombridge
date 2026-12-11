@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
+import '../records/records.dart';
 import '../session.dart';
 
 /// Who may see the clinician's screen. A real deployment would use the
@@ -29,9 +30,13 @@ class ClinicianAccess extends ChangeNotifier {
 
 /// A pre-visit interview the patient sent.
 class SentIntake {
-  SentIntake(this.session, this.sentAt);
+  SentIntake(this.session, this.sentAt, {this.patient, this.reportId});
   final Session session;
   final DateTime sentAt;
+
+  /// Who sent it, and the pre-visit report saved in their history.
+  final Patient? patient;
+  final String? reportId;
 
   bool get emergency => session.assessment.redFlags.any((f) => f.urgency == Urgency.emergency);
   bool get urgent => session.assessment.redFlags.isNotEmpty;

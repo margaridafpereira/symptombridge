@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../lang.dart';
+import '../records/records_screens.dart';
 import '../screens/consult_screen.dart';
 import '../theme.dart';
 import 'access.dart';
@@ -148,6 +149,21 @@ class ClinicianHome extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Card(
+                    elevation: 0,
+                    color: C.surface,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: C.line)),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                      leading: const Icon(Icons.folder_shared_outlined, color: C.primary, size: 30),
+                      title: Text(context.tr('Doentes e histórico', 'Patients and history'),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                      subtitle: Text(context.tr('Pré-consultas e relatórios de cada doente.', "Each patient's pre-visits and reports.")),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PatientsScreen())),
+                    ),
+                  ),
                   const SizedBox(height: 24),
                   Row(children: [
                     Flexible(
@@ -201,7 +217,9 @@ class _IntakeTile extends StatelessWidget {
       color: C.surface,
       child: ListTile(
         leading: Icon(item.urgent ? Icons.warning_amber_rounded : Icons.description_outlined, color: color),
-        title: Text(item.summary(lang), style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+            item.patient == null ? item.summary(lang) : '${item.patient!.name} · ${item.summary(lang)}',
+            style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text([
           context.tr('Enviada às $time', 'Sent at $time'),
           if (item.urgent) item.session.assessment.redFlags.map((f) => f.label(lang)).join(' · '),
@@ -211,7 +229,10 @@ class _IntakeTile extends StatelessWidget {
           icon: const Icon(Icons.archive_outlined),
           onPressed: () => Inbox.instance.remove(item),
         ),
-        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ConsultScreen(session: item.session))),
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+                builder: (_) => ConsultScreen(session: item.session, patient: item.patient, preVisitReportId: item.reportId))),
       ),
     );
   }

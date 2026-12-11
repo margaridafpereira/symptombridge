@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:symptom_engine/symptom_engine.dart' show Lang;
 import 'package:symptombridge/clinician/access.dart';
 import 'package:symptombridge/lang.dart';
 import 'package:symptombridge/main.dart';
+import 'package:symptombridge/records/records.dart';
 import 'package:symptombridge/screens/consult_screen.dart';
 import 'package:symptombridge/screens/intake_screen.dart';
 import 'package:symptombridge/session.dart';
@@ -21,6 +24,7 @@ void main() {
     appLang.value = Lang.pt;
     ClinicianAccess.instance.signOut();
     Inbox.instance.clear();
+    Records.instance.reset();
   });
 
   testWidgets("the patient's home has no way into the clinician's screen without the code", (tester) async {
@@ -98,6 +102,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Terminar e enviar ao médico'));
     await tester.pumpAndSettle();
+    expect(find.text('Para o médico saber quem é'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Nome'), 'Ana Teste');
+    await tester.enterText(find.widgetWithText(TextField, 'N.º de utente (opcional)'), '123456789');
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
     expect(find.text('As suas respostas foram enviadas ao médico.'), findsOneWidget);
     expect(find.textContaining('Constipação'), findsNothing, reason: 'the patient sees nothing clinical');
 
@@ -109,11 +118,52 @@ void main() {
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
     expect(find.text('Pré-consultas recebidas'), findsOneWidget);
-    await tester.tap(find.textContaining('Tosse'));
+    await tester.tap(find.textContaining('Ana Teste · Tosse'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Painel do médico'));
     await tester.pumpAndSettle();
     expect(find.text('Constipação'), findsOneWidget);
+    expect(find.textContaining('Ana Teste · primeira vez'), findsOneWidget);
+
+    // The pre-visit is already in her history.
+    final ana = Records.instance.patients.single;
+    expect(ana.healthNumber, '123456789');
+    expect(Records.instance.reportsFor(ana.id).single.kind, ReportKind.preVisit);
+  });
+
+  testWidgets('consultation: the clinician writes the report and it goes into the patient history', (tester) async {
+    final ana = Records.instance.findOrCreate(name: 'Ana Teste', healthNumber: '123456789', birthYear: 1990);
+    final session = Session();
+    await phone(tester, ConsultScreen(session: session, patient: ana), size: const Size(2400, 1600));
+    session.load('Doente: Tenho um aperto no peito que vai para o braço esquerdo.\nMédico: Tem suores?\nDoente: Sim, suores frios.');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Relatório clínico'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('EMERGENTE  Possível síndrome coronária aguda', findRichText: true), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Guardar no histórico'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(find.widgetWithText(TextField, 'Exame objetivo, diagnóstico de trabalho…'), 'ECG com supra de ST.');
+    await tester.enterText(find.widgetWithText(TextField, 'Exames pedidos, tratamento, reavaliação…'), 'Via verde coronária.');
+    await tester.tap(find.text('Guardar no histórico'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Histórico'), findsOneWidget);
+    final saved = Records.instance.reportsFor(ana.id).single;
+    expect(saved.kind, ReportKind.consultation);
+    expect(saved.assessment, 'ECG com supra de ST.');
+    expect(saved.emergency, isTrue);
+    expect(saved.toText(ana), contains('Via verde coronária.'));
+    expect(saved.toText(ana), contains('N.º utente 123456789'));
+  });
+
+  test('history: the same health number is the same patient, and reports survive a round trip', () {
+    final a = Records.instance.findOrCreate(name: 'Ana Teste', healthNumber: '123456789');
+    expect(Records.instance.findOrCreate(name: 'Ana T.', healthNumber: '123456789').id, a.id);
+    expect(Records.instance.findOrCreate(name: 'ana  teste').id, isNot(a.id), reason: 'no number: matched by name and year only');
+    final session = Session()..load('Doente: Tenho tosse e febre de 38,5.');
+    final r = ClinicalReport.fromSession(session, patientId: a.id, kind: ReportKind.consultation, plan: 'Reavaliar.');
+    final back = ClinicalReport.fromJson(jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>);
+    expect(back.toText(a), r.toText(a));
+    session.dispose();
   });
 
   testWidgets('the PT | EN switch turns the screens to English', (tester) async {

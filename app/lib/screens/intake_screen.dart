@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
 import '../intake_questions.dart';
+import '../records/records.dart';
+import '../records/records_screens.dart';
 import '../session.dart';
 import '../speech/speech.dart';
 import '../speech/voice.dart';
@@ -258,12 +260,18 @@ class _IntakeScreenState extends State<IntakeScreen> {
     _answer(text, byVoice: true);
   }
 
-  void _send() {
+  /// Asks who the patient is, keeps the answers in their history and hands
+  /// the interview to the clinician.
+  Future<void> _send() async {
     _speech.stop();
     _voice.stopSpeaking();
     if (_agentOn) _voice.stopAgent();
+    final patient = await askPatient(context, lang: _session.lang);
+    if (patient == null || !mounted) return;
+    final report = ClinicalReport.fromSession(_session, patientId: patient.id, kind: ReportKind.preVisit);
+    Records.instance.saveReport(report);
     _handedOver = true;
-    Inbox.instance.add(SentIntake(_session, DateTime.now()));
+    Inbox.instance.add(SentIntake(_session, DateTime.now(), patient: patient, reportId: report.id));
     Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => _SentScreen(lang: _session.lang)));
   }
 
