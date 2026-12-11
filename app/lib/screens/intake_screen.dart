@@ -119,7 +119,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
   /// Reads a sentence aloud; an emergency is always said first, once.
   /// Completes when the audio has finished, so the microphone does not hear it.
   Future<void> _say(String text) async {
-    if (!_readAloud || !_voice.available || _agentOn) return;
+    if (!readAloudEnabled || !_readAloud || !_voice.available || _agentOn) return;
     final l = _session.lang;
     if (_emergency && !_spokeEmergency) {
       _spokeEmergency = true;
@@ -284,7 +284,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
           final q = _current;
           return Scaffold(
             appBar: AppBar(title: Text(l.pick('Pré-consulta', 'Before your visit')), actions: [
-              if (_voice.available)
+              if (readAloudEnabled && _voice.available)
                 IconButton(
                   tooltip: _readAloud ? l.pick('Não ler as perguntas', 'Stop reading questions aloud') : l.pick('Ler as perguntas em voz alta', 'Read questions aloud'),
                   icon: Icon(_readAloud ? Icons.volume_up : Icons.volume_off),
@@ -367,7 +367,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
                                   ),
                                 ],
                               ]),
-                              if (_voice.available && !_session.turns.any((t) => t.speaker == Speaker.patient)) ...[
+                              if (voiceAgentEnabled && _voice.available && !_session.turns.any((t) => t.speaker == Speaker.patient)) ...[
                                 const SizedBox(height: 10),
                                 SizedBox(
                                   width: double.infinity,

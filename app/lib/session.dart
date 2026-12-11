@@ -9,6 +9,13 @@ import 'lang.dart';
 /// Set at build time: --dart-define=SYMPTOMBRIDGE_API=https://…workers.dev
 const workerUrl = String.fromEnvironment('SYMPTOMBRIDGE_API');
 
+/// Feature flags, set at build time (GitHub repository variables
+/// SB_READ_ALOUD and SB_VOICE_AGENT, then re-run the Pages workflow).
+/// Reading the pre-visit questions aloud is off until a European Portuguese
+/// voice is configured; the voice agent is on.
+const readAloudEnabled = bool.fromEnvironment('SB_READ_ALOUD', defaultValue: false);
+const voiceAgentEnabled = bool.fromEnvironment('SB_VOICE_AGENT', defaultValue: true);
+
 /// One conversation, from either mode. Each new line is assessed straight
 /// away with the rules; the language model runs after a pause, so the free
 /// quota is not spent on every word.

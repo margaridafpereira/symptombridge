@@ -31,7 +31,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build web --release --base-href /symptombridge/ --dart-define=SYMPTOMBRIDGE_API=${{ vars.SYMPTOMBRIDGE_API }}
+          flutter build web --release --base-href /symptombridge/ --dart-define=SYMPTOMBRIDGE_API=${{ vars.SYMPTOMBRIDGE_API }}             --dart-define=SB_READ_ALOUD=${{ vars.SB_READ_ALOUD || 'false' }}             --dart-define=SB_VOICE_AGENT=${{ vars.SB_VOICE_AGENT || 'true' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/build/web
