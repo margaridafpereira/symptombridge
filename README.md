@@ -36,7 +36,7 @@ SymptomBridge captures the patient's story, before the visit or by listening dur
 
 ## Where it stands
 
-A working prototype, not a medical device. Clinical rules cover the common presenting complaints (chest, head, breathing, abdomen, urinary, musculoskeletal), with red flags drawn from widely taught discriminators. A real deployment would need:
+A working prototype, not a medical device. Clinical rules cover the most common presenting complaints, with red flags drawn from widely taught discriminators. A real deployment would need:
 
 - **integration** with the clinical record (FHIR is the first step; SClínico and hospital systems next);
 - **certification** under the EU Medical Device Regulation, since it suggests hypotheses to clinicians;
