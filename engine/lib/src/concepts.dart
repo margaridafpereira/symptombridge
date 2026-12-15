@@ -170,6 +170,55 @@ const concepts = <Concept>[
     r'depois de comer (marisco|amendoins?|frutos secos)', r'alergi\w*',
   ], kind: Kind.modifier),
 
+  // Musculoskeletal: what a physiotherapy programme can take on, and the red
+  // flags that mean it can't (NICE NG59, the classic spinal red flags).
+  Concept('low_back_pain', 'Low back pain', 'Dor lombar', [
+    r'dor(es)? (nas|de|na) costas', r'doi(-me|-lhe)? (as|a) costas', r'doem(-me|-lhe)? as costas',
+    r'costas .{0,15}(doi|doem|a doer|dores?\b)', r'lombalgia', r'dor lombar', r'(zona|regiao) lombar', r'fundo das costas',
+  ], snomed: '279039007', askEn: 'Do you have low back pain?', askPt: 'Tem dor nas costas, em baixo?'),
+  Concept('neck_pain', 'Neck pain', 'Dor no pescoço', [
+    r'dor(es)? (no|de) pescoco', r'doi(-me|-lhe)? o pescoco', r'pescoco .{0,15}(doi|a doer|dorido)', r'cervicalgia', r'dor cervical', r'torcicolo',
+  ], snomed: '81680005', askEn: 'Any neck pain?', askPt: 'Tem dor no pescoço?'),
+  Concept('knee_pain', 'Knee pain', 'Dor no joelho', [
+    r'dor(es)? (no|nos|de) joelhos?', r'doi(-me|-lhe)? o joelho', r'doem(-me|-lhe)? os joelhos', r'joelhos? .{0,15}(doi|doem|a doer|dorido)',
+  ], snomed: '30989003', askEn: 'Any knee pain?', askPt: 'Tem dor no joelho?'),
+  Concept('shoulder_pain', 'Shoulder pain', 'Dor no ombro', [
+    r'dor(es)? (no|nos|de) ombros?', r'doi(-me|-lhe)? o ombro', r'ombros? .{0,15}(doi|doem|a doer|dorido)',
+  ], snomed: '45326000', askEn: 'Any shoulder pain?', askPt: 'Tem dor no ombro?'),
+  Concept('radiating_leg', 'Pain going down the leg', 'Dor que desce pela perna', [
+    r'(desce|vai|passa|irradia|corre)\w* (para|pela|pelas|ate) (a |as )?(perna|pernas|nadega|pe)\b', r'ciatic[ao]',
+  ], snomed: '23056005', kind: Kind.modifier, askEn: 'Does the pain go down your leg?', askPt: 'A dor desce pela perna?'),
+  Concept('saddle_numbness', 'Numbness between the legs or in the buttocks', 'Dormência entre as pernas ou nas nádegas', [
+    r'dorm\w* .{0,25}(entre as pernas|nadegas|virilhas?|zona genital|rabo)', r'(entre as pernas|nadegas|zona genital) .{0,20}(dorm\w*|sem sensibilidade)',
+    r'nao sinto .{0,15}(entre as pernas|nadegas|zona genital)',
+  ], askEn: 'Any numbness between your legs or in your buttocks?', askPt: 'Sente dormência entre as pernas ou nas nádegas?'),
+  Concept('bladder_bowel', 'Loss of bladder or bowel control', 'Perda de controlo da urina ou das fezes', [
+    r'nao consigo urinar', r'(perdi|perco|sem) (o )?controlo (da urina|das fezes|da bexiga|do intestino)', r'incontinen\w*',
+    r'(dificuldade|problemas?) (em|a) controlar (a urina|as fezes)', r'(fiz|faco) chichi sem (querer|dar conta)', r'retencao urinaria',
+  ], askEn: 'Any trouble controlling your bladder or bowels?', askPt: 'Tem tido dificuldade em controlar a urina ou as fezes?'),
+  Concept('trauma', 'Recent fall or injury', 'Queda ou traumatismo recente', [
+    r'\bcai(u)?\b', r'uma queda', r'levei uma pancada', r'bati com', r'acidente', r'\btorci\b', r'entorse', r'traumatismo',
+    r'magoei-me', r'magoou-se',
+  ], kind: Kind.history, askEn: 'Have you had a fall or an injury?', askPt: 'Caiu ou magoou-se recentemente?'),
+  Concept('night_pain', 'Pain at night or at rest', 'Dor de noite ou em repouso', [
+    r'(doi|dor|doem) .{0,20}(de noite|a noite|durante a noite)', r'acorda(-me)? com dor', r'(a dor )?nao me deixa dormir',
+  ], kind: Kind.modifier, askEn: 'Does the pain wake you at night?', askPt: 'A dor acorda-o de noite?', askPtFemale: 'A dor acorda-a de noite?'),
+  Concept('weight_loss', 'Unexplained weight loss', 'Perda de peso sem explicação', [
+    r'perd(i|eu) (muito )?peso', r'emagreci', r'perda de peso',
+  ], askEn: 'Have you lost weight without trying?', askPt: 'Perdeu peso sem querer?'),
+  Concept('cancer_history', 'History of cancer', 'Antecedentes de cancro', [
+    r'(tive|teve|tenho|ja tive) (algum |um )?(cancro|cancer|tumor)', r'quimioterapia', r'oncologia',
+  ], kind: Kind.history, askEn: 'Have you ever had cancer?', askPt: 'Já teve algum cancro?'),
+  Concept('joint_swelling', 'Swollen joint', 'Articulação inchada', [
+    r'(joelho|tornozelo|ombro|cotovelo|pulso|articulacao) .{0,15}(inchad\w*|a inchar|quente)', r'inchaco (no|na) (joelho|tornozelo|ombro|articulacao)',
+  ], askEn: 'Is the joint swollen or hot?', askPt: 'A articulação está inchada ou quente?'),
+  Concept('locking', 'Knee locking or giving way', 'Joelho que prende ou falha', [
+    r'joelho .{0,20}(prende|bloqueia|trava|falha|foge)', r'(prende|bloqueia|falha)(-me)? o joelho',
+  ], kind: Kind.modifier, askEn: 'Does your knee lock or give way?', askPt: 'O joelho prende ou falha?'),
+  Concept('painful_arc', 'Pain lifting the arm', 'Dor ao levantar o braço', [
+    r'(doi|dor|custa) .{0,20}(levantar|subir|elevar) o braco', r'braco (acima|para cima) .{0,10}(doi|dor)',
+  ], kind: Kind.modifier, askEn: 'Does it hurt to lift your arm?', askPt: 'Dói ao levantar o braço?'),
+
   // General
   Concept('fever', 'Fever', 'Febre', [r'febre', r'temperatura (alta|elevada)', r'febril'],
       snomed: '386661006', askEn: 'Any fever?', askPt: 'Tem febre?'),

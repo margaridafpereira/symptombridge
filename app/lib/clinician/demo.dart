@@ -90,6 +90,21 @@ void loadDemo(Lang l) {
     l.pick('Doente: Não.', 'Patient: No.'),
   ]), ago(minutes: 9));
 
+  // Pedro: back pain down one leg, no red flags: a case for physiotherapy.
+  final pedro = Records.instance.findOrCreate(name: 'Pedro Alves', healthNumber: '900000005', birthYear: 1984);
+  waiting('pedro-1', pedro, intake(man, 42, [
+    l.pick('Doente: Tenho dor nas costas há duas semanas, desde que carreguei umas caixas. A dor desce pela perna direita.',
+        "Patient: I've had back pain for two weeks, since I lifted some boxes. The pain goes down my right leg."),
+    l.pick('Médico: Tem tido dificuldade em controlar a urina ou as fezes?', 'Doctor: Any trouble controlling your bladder or bowels?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+    l.pick('Médico: Sente dormência entre as pernas ou nas nádegas?', 'Doctor: Any numbness between your legs or in your buttocks?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+    l.pick('Médico: Caiu ou magoou-se recentemente?', 'Doctor: Have you had a fall or an injury?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+    l.pick('Médico: Tem febre?', 'Doctor: Any fever?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+  ]), ago(minutes: 25));
+
   // Carlos: two visits, nothing waiting: a history to browse.
   report('carlos-1', carlos, ReportKind.consultation, l.pick(
     'Médico: O que o traz cá?\nDoente: Tenho falta de ar quando subo escadas e as pernas inchadas ao fim do dia.\nMédico: Tem falta de ar deitado?\nDoente: Às vezes tenho de dormir com duas almofadas.',

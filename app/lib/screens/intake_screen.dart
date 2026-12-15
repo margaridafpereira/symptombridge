@@ -22,6 +22,11 @@ const _screening = {
   'dyspnea': ['at_rest', 'chest_pain', 'leg_swelling'],
   'fever': ['neck_stiffness', 'confusion', 'rash'],
   'palpitations': ['syncope', 'chest_pain'],
+  // Musculoskeletal: the red flags that rule out an exercise programme first.
+  'low_back_pain': ['bladder_bowel', 'saddle_numbness', 'radiating_leg', 'trauma', 'fever', 'cancer_history'],
+  'neck_pain': ['limb_weakness', 'trauma', 'fever'],
+  'knee_pain': ['trauma', 'joint_swelling', 'locking', 'fever'],
+  'shoulder_pain': ['trauma', 'painful_arc', 'night_pain'],
 };
 
 /// When the complaint isn't recognised, or nothing more specific is left to
@@ -109,6 +114,26 @@ List<_DemoPatient> _demoPatients(Lang l) => [
           'fever': l.pick('Um bocadinho, 37,9.', 'A little, 37.9 degrees.'),
           'nausea': l.pick('Sim.', 'Yes.'),
           'anorexia': l.pick('Sim, não me apetece comer.', "Yes, I don't feel like eating."),
+        },
+      ),
+      _DemoPatient(
+        title: l.pick('Dor nas costas (fisioterapia)', 'Back pain (physiotherapy)'),
+        name: 'Pedro Alves', healthNumber: '900000005', birthYear: 1984, sex: 0,
+        complaint: l.pick('Tenho dor nas costas há duas semanas, desde que carreguei umas caixas. A dor desce pela perna direita.',
+            "I've had back pain for two weeks, since I lifted some boxes. The pain goes down my right leg."),
+        duration: l.pick('Há duas semanas.', 'Two weeks ago.'),
+        severity: '6',
+      ),
+      _DemoPatient(
+        title: l.pick('Dor nas costas com sinais de alarme', 'Back pain with red flags'),
+        name: 'Sofia Ramos', healthNumber: '900000006', birthYear: 1979, sex: 1,
+        complaint: l.pick('Tenho uma dor lombar muito forte desde há três dias.', "I've had very bad low back pain for three days."),
+        duration: l.pick('Há três dias.', 'Three days ago.'),
+        severity: '9',
+        answers: {
+          'bladder_bowel': l.pick('Sim, hoje não consigo urinar.', "Yes, today I can't pee."),
+          'saddle_numbness': l.pick('Sim, sinto dormência entre as pernas.', "Yes, I'm numb between my legs."),
+          'radiating_leg': l.pick('Sim, para as duas pernas.', 'Yes, down both legs.'),
         },
       ),
       _DemoPatient(

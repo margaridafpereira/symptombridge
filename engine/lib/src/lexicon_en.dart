@@ -83,6 +83,32 @@ const englishPhrases = <String, List<String>>{
   ],
   'allergen': [r'\bstung\b', r'\bbitten\b', r'after (eating )?(prawns|shellfish|peanuts|nuts)', r'allerg\w*'],
 
+  // Musculoskeletal
+  'low_back_pain': [
+    r'(low(er)? )?back (pain|ache|hurts|is (hurting|killing))', r'(pain|ache) in (my|his|her|the) (lower |low )?back', r'backache', r'lumbago',
+    r'(hurt|put out|pulled|threw out) (my|his|her) back',
+  ],
+  'neck_pain': [r'neck (pain|ache|hurts|is (stiff and )?sore)', r'(pain|ache) in (my|his|her|the) neck', r'crick in (my|his|her|the) neck'],
+  'knee_pain': [r'knees? (pain|ache|hurts?|is (sore|hurting))', r'(pain|ache) in (my|his|her|the) knees?', r'sore knees?'],
+  'shoulder_pain': [r'shoulders? (pain|ache|hurts?|is (sore|hurting))', r'(pain|ache) in (my|his|her|the) shoulders?', r'sore shoulders?'],
+  'radiating_leg': [
+    r'(go|goes|going|went|shoot|shoots|shooting|run|runs|running|radiat\w*|spread\w*) (down|into) (my|his|her|your|the) (left |right )?(leg|buttock|foot)', r'sciatica',
+  ],
+  'saddle_numbness': [
+    r'numb\w* .{0,25}(between (my|your|the) legs|buttocks?|groin|private parts|saddle)', r'(can.?t|cannot) feel .{0,15}(between (my|your|the) legs|buttocks?|groin)',
+  ],
+  'bladder_bowel': [
+    r'(can.?t|cannot) (pee|urinate|pass urine)', r'(lost|losing|no) control of (my )?(bladder|bowels?|urine)', r'incontinen\w*', r'wet (myself|himself|herself)',
+    r'trouble controlling (your |my )?(bladder|bowels?)',
+  ],
+  'trauma': [r'\b(fell|fall|fallen)\b', r'(a|an) (fall|accident|injury)', r'injur(ed|y)', r'twisted', r'sprain\w*', r'(hit|banged|knocked) (my|his|her)'],
+  'night_pain': [r'(wakes?|woke|waking) (me|him|her|you) (up )?(at night)?', r'(pain|hurts?|worse) at night', r'(can.?t|cannot) sleep (for|because of) the pain'],
+  'weight_loss': [r'lost (a lot of |some )?weight', r'losing weight', r'weight loss'],
+  'cancer_history': [r'(had|have|history of) (a )?(cancer|tumou?r)', r'chemo\w*', r'(ever )?had cancer'],
+  'joint_swelling': [r'(knee|ankle|shoulder|elbow|wrist|joint) .{0,15}(swollen|swelling|hot)', r'swollen (knee|ankle|joint)', r'joint (swollen|hot)'],
+  'locking': [r'knee .{0,20}(locks?|locking|gives? way|giving way|catches)', r'(lock|give way)\b'],
+  'painful_arc': [r'hurts? .{0,20}(lift|raise|reach)\w* (my|his|her|the|your)? ?arm', r'(lift|raise)\w* (my|his|her|your) arm .{0,10}hurts?'],
+
   // General
   'fever': [r'fever\w*', r'(a|high|raised) temperature', r'running a temp'],
   'chills': [r'\bchills\b', r'shiver\w*', r'\brigou?rs\b'],

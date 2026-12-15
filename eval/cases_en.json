@@ -110,5 +110,29 @@
     "absent": [],
     "redFlags": ["sepsis"],
     "diagnosis": null
+  },
+  {
+    "id": "e15", "title": "Sciatica without red flags", "mode": "consult",
+    "transcript": "Patient: My lower back hurts and the pain shoots down my left leg.\nDoctor: Any numbness between your legs or in your buttocks?\nPatient: No.\nDoctor: Any trouble controlling your bladder or bowels?\nPatient: No.",
+    "present": ["low_back_pain", "radiating_leg", "one_leg"],
+    "absent": ["saddle_numbness", "bladder_bowel"],
+    "redFlags": [],
+    "diagnosis": "sciatica"
+  },
+  {
+    "id": "e16", "title": "Back pain with retention and saddle numbness", "mode": "intake",
+    "transcript": "I've had back pain for a week and since this morning I can't pee and I'm numb between my legs.",
+    "present": ["low_back_pain", "bladder_bowel", "saddle_numbness"],
+    "absent": [],
+    "redFlags": ["cauda_equina"],
+    "diagnosis": "cauda_equina"
+  },
+  {
+    "id": "e17", "title": "Older adult with aching knees", "mode": "intake",
+    "transcript": "I'm 67 and my knees ache, worse after walking, for a couple of years now.",
+    "present": ["knee_pain"],
+    "absent": [],
+    "redFlags": [],
+    "diagnosis": "knee_oa"
   }
 ]

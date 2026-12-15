@@ -165,6 +165,56 @@ const _workups = <String, Workup>{
     treatmentPt: ['Paracetamol, hidratação e repouso', 'Oseltamivir nas primeiras 48 horas se grupo de risco'],
     treatmentEn: ['Paracetamol, fluids and rest', 'Oseltamivir within 48 hours if high risk'],
   ),
+  // Musculoskeletal: the treatment lines say when physiotherapy fits; a red
+  // flag removes them on the clinician's panel.
+  'mechanical_back': Workup(
+    testsPt: ['Sem imagem nem análises por rotina', 'Rever os sinais de alarme (cauda equina, infeção, tumor, fratura)'],
+    testsEn: ['No routine imaging or blood tests', 'Check the red flags (cauda equina, infection, tumour, fracture)'],
+    treatmentPt: ['Manter-se ativo; evitar repouso na cama', 'Exercício e fisioterapia orientados (incluindo fisioterapia digital)', 'AINE por pouco tempo se necessário', 'Explicar a evolução habitualmente favorável'],
+    treatmentEn: ['Stay active; avoid bed rest', 'Guided exercise and physiotherapy (digital physiotherapy included)', 'Short course of an NSAID if needed', 'Explain the usually good outlook'],
+  ),
+  'sciatica': Workup(
+    testsPt: ['Exame neurológico dos membros inferiores', 'RM só se défice progressivo ou mais de 6 semanas sem melhorar'],
+    testsEn: ['Neurological examination of the legs', 'MRI only if a progressive deficit or over 6 weeks without improvement'],
+    treatmentPt: ['Manter-se ativo', 'Exercício e fisioterapia orientados (incluindo fisioterapia digital)', 'Analgesia (AINE ou paracetamol)', 'Referenciar se fraqueza que agrava'],
+    treatmentEn: ['Stay active', 'Guided exercise and physiotherapy (digital physiotherapy included)', 'Pain relief (NSAID or paracetamol)', 'Refer if weakness is getting worse'],
+  ),
+  'cauda_equina': Workup(
+    testsPt: ['RM lombar urgente', 'Sensibilidade perineal e tónus anal', 'Volume residual pós-miccional'],
+    testsEn: ['Urgent lumbar MRI', 'Perineal sensation and anal tone', 'Post-void residual volume'],
+  ),
+  'spinal_serious': Workup(
+    testsPt: ['Hemograma, PCR e VS', 'RM da coluna', 'Hemoculturas se febre'],
+    testsEn: ['Blood count, CRP and ESR', 'Spinal MRI', 'Blood cultures if febrile'],
+  ),
+  'neck_mechanical': Workup(
+    testsPt: ['Sem imagem por rotina', 'Exame neurológico dos membros superiores'],
+    testsEn: ['No routine imaging', 'Neurological examination of the arms'],
+    treatmentPt: ['Manter o movimento', 'Exercício e fisioterapia orientados (incluindo fisioterapia digital)', 'Paracetamol ou AINE por pouco tempo', 'Postura e pausas no trabalho'],
+    treatmentEn: ['Keep moving', 'Guided exercise and physiotherapy (digital physiotherapy included)', 'Paracetamol or an NSAID for a short time', 'Posture and breaks at work'],
+  ),
+  'knee_oa': Workup(
+    testsPt: ['Diagnóstico clínico acima dos 45 anos', 'Radiografia só se dúvida ou antes de referenciar'],
+    testsEn: ['Clinical diagnosis over 45', 'X-ray only if in doubt or before referral'],
+    treatmentPt: ['Exercício e fisioterapia orientados (incluindo fisioterapia digital): reforço muscular', 'Perder peso se excesso', 'AINE tópico; paracetamol', 'Referenciar a ortopedia se não melhorar'],
+    treatmentEn: ['Guided exercise and physiotherapy (digital physiotherapy included): strengthening', 'Lose weight if overweight', 'Topical NSAID; paracetamol', 'Refer to orthopaedics if not improving'],
+  ),
+  'knee_injury': Workup(
+    testsPt: ['Regras de Ottawa para decidir a radiografia', 'RM se bloqueio verdadeiro ou instabilidade'],
+    testsEn: ['Ottawa knee rules to decide on an X-ray', 'MRI if true locking or instability'],
+    treatmentPt: ['Gelo, elevação e carga conforme tolerado', 'Exercício e fisioterapia orientados (incluindo fisioterapia digital)', 'Ortopedia se bloqueio ou instabilidade'],
+    treatmentEn: ['Ice, elevation and weight-bearing as tolerated', 'Guided exercise and physiotherapy (digital physiotherapy included)', 'Orthopaedics if locking or instability'],
+  ),
+  'rotator_cuff': Workup(
+    testsPt: ['Exame do ombro (arco doloroso, força)', 'Ecografia se fraqueza ou sem melhoria em 6 semanas'],
+    testsEn: ['Shoulder examination (painful arc, strength)', 'Ultrasound if weak or no better in 6 weeks'],
+    treatmentPt: ['Exercício e fisioterapia orientados (incluindo fisioterapia digital)', 'AINE ou paracetamol', 'Infiltração com corticoide se não melhorar', 'Excluir dor referida do coração se esforço ou suores'],
+    treatmentEn: ['Guided exercise and physiotherapy (digital physiotherapy included)', 'NSAID or paracetamol', 'Steroid injection if not improving', 'Rule out cardiac pain if exertional or sweaty'],
+  ),
+  'septic_arthritis': Workup(
+    testsPt: ['Punção articular (Gram, cultura, cristais) antes do antibiótico', 'Hemograma, PCR e hemoculturas'],
+    testsEn: ['Joint aspiration (Gram, culture, crystals) before antibiotics', 'Blood count, CRP and blood cultures'],
+  ),
   'anaphylaxis': Workup(
     testsPt: ['Triptase sérica 1 a 2 horas após o início', 'Monitorização: SpO₂, tensão arterial, ECG'],
     testsEn: ['Serum tryptase 1 to 2 hours after onset', 'Monitoring: SpO₂, blood pressure, ECG'],

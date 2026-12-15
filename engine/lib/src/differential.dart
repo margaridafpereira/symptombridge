@@ -4,7 +4,7 @@ import 'lang.dart';
 
 class Condition {
   const Condition(this.id, this.en, this.pt, this.features,
-      {required this.requires, this.against = const {}, this.dangerous = false});
+      {required this.requires, this.requiresAlso = const {}, this.against = const {}, this.dangerous = false});
   final String id;
   final String en;
   final String pt;
@@ -18,6 +18,10 @@ class Condition {
   /// At least one of these must be present: the complaint the condition is
   /// about. Nausea alone does not make a migraine.
   final Set<String> requires;
+
+  /// And, when given, at least one of these too: back pain is not a spinal
+  /// infection until something like fever or weight loss comes with it.
+  final Set<String> requiresAlso;
 
   /// Must not be missed (shown even when it ranks lower).
   final bool dangerous;
@@ -116,6 +120,37 @@ const conditions = <Condition>[
   Condition('anaphylaxis', 'Anaphylaxis', 'Anafilaxia', {
     'swelling_face_throat': 4, 'allergen': 3, 'rash': 1, 'wheeze': 1, 'dyspnea': 1,
   }, requires: {'swelling_face_throat'}, dangerous: true),
+
+  // Musculoskeletal: what a physiotherapy programme can take on, and what it can't.
+  Condition('mechanical_back', 'Non-specific low back pain', 'Lombalgia inespecífica (mecânica)', {
+    'low_back_pain': 3,
+  }, requires: {'low_back_pain'}, against: {
+    'fever': 2, 'weight_loss': 2, 'cancer_history': 2, 'night_pain': 1, 'saddle_numbness': 3, 'bladder_bowel': 3, 'trauma': 1,
+  }),
+  Condition('sciatica', 'Sciatica (lumbar radiculopathy)', 'Ciática (radiculopatia lombar)', {
+    'radiating_leg': 4, 'low_back_pain': 1,
+  }, requires: {'radiating_leg'}, against: {'saddle_numbness': 2, 'bladder_bowel': 2}),
+  Condition('cauda_equina', 'Cauda equina syndrome', 'Síndrome da cauda equina', {
+    'saddle_numbness': 4, 'bladder_bowel': 4, 'low_back_pain': 1, 'radiating_leg': 1,
+  }, requires: {'saddle_numbness', 'bladder_bowel'}, dangerous: true),
+  Condition('spinal_serious', 'Spinal infection or tumour', 'Infeção ou tumor da coluna', {
+    'low_back_pain': 1, 'neck_pain': 1, 'fever': 2, 'weight_loss': 2, 'cancer_history': 3, 'night_pain': 2,
+  }, requires: {'low_back_pain', 'neck_pain'}, requiresAlso: {'fever', 'weight_loss', 'cancer_history', 'night_pain'}, dangerous: true),
+  Condition('neck_mechanical', 'Mechanical neck pain', 'Cervicalgia mecânica', {
+    'neck_pain': 3,
+  }, requires: {'neck_pain'}, against: {'fever': 2, 'neck_stiffness': 1, 'limb_weakness': 2, 'trauma': 1}),
+  Condition('knee_oa', 'Knee osteoarthritis', 'Artrose do joelho', {
+    'knee_pain': 3, 'joint_swelling': 1,
+  }, requires: {'knee_pain'}, against: {'trauma': 2, 'fever': 2, 'locking': 1}),
+  Condition('knee_injury', 'Knee injury (meniscus or ligament)', 'Lesão do joelho (menisco ou ligamento)', {
+    'knee_pain': 1, 'trauma': 3, 'locking': 3, 'joint_swelling': 1,
+  }, requires: {'knee_pain'}, requiresAlso: {'trauma', 'locking'}),
+  Condition('rotator_cuff', 'Rotator cuff problem', 'Lesão da coifa dos rotadores', {
+    'shoulder_pain': 3, 'painful_arc': 3, 'night_pain': 1,
+  }, requires: {'shoulder_pain'}, against: {'fever': 2, 'trauma': 1, 'radiation_arm_jaw': 2, 'sweating': 2}),
+  Condition('septic_arthritis', 'Septic arthritis', 'Artrite séptica', {
+    'joint_swelling': 3, 'fever': 3, 'knee_pain': 1, 'shoulder_pain': 1,
+  }, requires: {'joint_swelling'}, requiresAlso: {'fever'}, dangerous: true),
 ];
 
 class Hypothesis {
@@ -142,6 +177,7 @@ List<Hypothesis> differential(Extraction e, {int max = 5}) {
   final out = <Hypothesis>[];
   for (final c in conditions) {
     if (!c.requires.any(e.has)) continue;
+    if (c.requiresAlso.isNotEmpty && !c.requiresAlso.any(e.has)) continue;
     final supporting = [for (final id in c.features.keys) if (e.has(id)) e.findings[id]!];
     final contra = [
       for (final id in c.against.keys) if (e.has(id)) e.findings[id]!,

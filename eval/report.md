@@ -1,12 +1,12 @@
 ```
-Development set, rules: 20 fictional cases
-  Findings recalled          100 %  (74/74)
-  Findings not in the case   0 %  (0/74)
-  Negations understood       100 %  (12/12)
-  Red flags caught           100 %  (8/8)
+Development set, rules: 25 fictional cases
+  Findings recalled          100 %  (88/88)
+  Findings not in the case   0 %  (0/88)
+  Negations understood       100 %  (16/16)
+  Red flags caught           100 %  (10/10)
   False red flags            0
-  Right condition first      100 %  (20/20)
-  Right condition in top 3   100 %  (20/20)
+  Right condition first      100 %  (25/25)
+  Right condition in top 3   100 %  (25/25)
 ```
 
 ```
@@ -31,13 +31,13 @@ Challenge set, rules: 10 fictional cases
 ```
 
 ```
-English set, rules: 14 fictional cases
-  Findings recalled          100 %  (47/47)
-  Findings not in the case   0 %  (0/47)
-  Negations understood       100 %  (9/9)
-  Red flags caught           100 %  (8/8)
+English set, rules: 17 fictional cases
+  Findings recalled          100 %  (54/54)
+  Findings not in the case   0 %  (0/54)
+  Negations understood       100 %  (11/11)
+  Red flags caught           100 %  (9/9)
   False red flags            0
-  Right condition first      100 %  (13/13)
-  Right condition in top 3   100 %  (13/13)
+  Right condition first      100 %  (16/16)
+  Right condition in top 3   100 %  (16/16)
 ```
 

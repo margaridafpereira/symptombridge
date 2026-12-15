@@ -147,6 +147,41 @@ final _rules = <_Rule>[
     (e) => e.has('suicidal'),
     ['suicidal'],
   ),
+
+  // Musculoskeletal: the classic spinal and joint red flags. Any of these
+  // means a physiotherapy programme waits until a clinician has seen them.
+  _Rule(
+    'cauda_equina', Urgency.emergency,
+    'Possible cauda equina syndrome', 'Possível síndrome da cauda equina',
+    'Urgent lumbar MRI; check perineal sensation and anal tone; refer to spinal surgery now.',
+    'RM lombar urgente; avaliar sensibilidade perineal e tónus anal; referenciar já à cirurgia da coluna.',
+    (e) => (e.has('low_back_pain') || e.has('radiating_leg')) && (e.has('saddle_numbness') || e.has('bladder_bowel')),
+    ['low_back_pain', 'radiating_leg', 'saddle_numbness', 'bladder_bowel'],
+  ),
+  _Rule(
+    'spine_serious', Urgency.urgent,
+    'Back or neck pain with red flags (infection, tumour)', 'Dor na coluna com sinais de alarme (infeção, tumor)',
+    'Blood count, CRP and ESR; spinal MRI soon; no exercise programme until excluded.',
+    'Hemograma, PCR e VS; RM da coluna em breve; sem programa de exercício até excluir.',
+    (e) => (e.has('low_back_pain') || e.has('neck_pain')) &&
+        (e.has('fever') || e.has('weight_loss') || e.has('cancer_history') || e.has('night_pain')),
+    ['low_back_pain', 'neck_pain', 'fever', 'weight_loss', 'cancer_history', 'night_pain'],
+  ),
+  _Rule(
+    'fracture', Urgency.urgent,
+    'Pain after a fall or injury: possible fracture', 'Dor após queda ou traumatismo: possível fratura',
+    'X-ray or CT by the decision rules (Canadian C-spine, Ottawa knee) before any exercise.',
+    'Radiografia ou TC segundo as regras de decisão (Canadian C-spine, Ottawa joelho) antes de qualquer exercício.',
+    (e) => e.has('trauma') && (e.has('low_back_pain') || e.has('neck_pain') || e.has('knee_pain') || e.has('shoulder_pain')),
+    ['trauma', 'low_back_pain', 'neck_pain', 'knee_pain', 'shoulder_pain'],
+  ),
+  _Rule(
+    'septic_joint', Urgency.urgent,
+    'Hot swollen joint with fever', 'Articulação quente e inchada com febre',
+    'Same-day assessment; aspirate the joint before antibiotics.', 'Avaliação no próprio dia; puncionar a articulação antes do antibiótico.',
+    (e) => e.has('joint_swelling') && e.has('fever'),
+    ['joint_swelling', 'fever'],
+  ),
 ];
 
 List<RedFlag> redFlags(Extraction e) => [

@@ -322,15 +322,33 @@ void main() {
 
   test('inbox: pre-visits waiting survive a page reload', () {
     loadDemo(Lang.pt);
-    expect(Inbox.instance.items.length, 3);
+    expect(Inbox.instance.items.length, 4);
     Inbox.instance.reloadForTest();
     final again = Inbox.instance.items;
-    expect(again.length, 3);
+    expect(again.length, 4);
     expect(again.first.emergency, isTrue);
     expect(again.first.patient?.name, 'Maria Santos');
     Inbox.instance.remove(again.last);
     Inbox.instance.reloadForTest();
-    expect(Inbox.instance.items.length, 2, reason: 'archiving is kept too');
+    expect(Inbox.instance.items.length, 3, reason: 'archiving is kept too');
+  });
+
+  test('back pain: a physiotherapy case gets exercise, cauda equina gets an emergency and no exercise', () {
+    final p = Records.instance.findOrCreate(name: 'Pedro Alves');
+    final simple = Session(rulesOnly: true)
+      ..load('Doente: Tenho dor nas costas que desce pela perna direita.\nMédico: Tem tido dificuldade em controlar a urina ou as fezes?\nDoente: Não.');
+    final r = ClinicalReport.fromSession(simple, patientId: p.id, kind: ReportKind.consultation);
+    expect(r.hypotheses.first, 'Ciática (radiculopatia lombar)');
+    expect(r.treatment.join(' '), contains('fisioterapia digital'));
+    expect(r.redFlags, isEmpty);
+
+    final ce = Session(rulesOnly: true)..load('Doente: Tenho dor lombar e hoje não consigo urinar. Sinto dormência entre as pernas.');
+    final c = ClinicalReport.fromSession(ce, patientId: p.id, kind: ReportKind.consultation);
+    expect(c.emergency, isTrue);
+    expect(c.redFlags.first.label, 'Possível síndrome da cauda equina');
+    expect(c.treatment, isEmpty, reason: 'no exercise programme in an emergency');
+    simple.dispose();
+    ce.dispose();
   });
 
   test('pre-visit questions agree with a woman in Portuguese', () {
@@ -343,8 +361,8 @@ void main() {
   test('demo: made-up patients with history and three pre-visits waiting, loaded once', () {
     loadDemo(Lang.pt);
     loadDemo(Lang.pt);
-    expect(Records.instance.patients.length, 4);
-    expect(Inbox.instance.items.length, 3);
+    expect(Records.instance.patients.length, 5);
+    expect(Inbox.instance.items.length, 4);
     expect(Inbox.instance.items.first.emergency, isTrue, reason: 'the emergency comes first');
     final carlos = Records.instance.patients.firstWhere((p) => p.name == 'Carlos Mendes');
     expect(Records.instance.reportsFor(carlos.id).length, 2);

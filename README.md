@@ -13,6 +13,17 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 - **Consultation:** the device sits on the desk and listens. Tap *Doctor* or *Patient* for who is speaking (the browser's speech recognition can't tell voices apart). The clinician's panel updates as they talk, and its suggested questions can be tapped straight into the conversation.
 - **Pre-visit:** in the waiting room or at home, the app interviews the patient. It starts with man or woman and age, so the questions fit (no pregnancy question for a man or a 70-year-old), then the complaint, then safety questions (chest pain → does it spread to the arm? any sweating?), then whatever best separates the possibilities. Big yes/no buttons, or answer in your own words. If an emergency red flag fires, the patient is told what to do (alert staff, call 112), never why. At the end, the patient gives their name (and optionally health number and birth year) and *Send to the doctor* opens the same clinician panel.
 
+## Musculoskeletal: who can start physiotherapy, and who can't
+
+Low back, neck, knee and shoulder pain have their own questions, conditions and red flags. The pre-visit asks the red flags first (bladder or bowel control, numbness between the legs, a fall, fever, cancer), and the rules flag what rules out an exercise programme until a clinician has seen the patient:
+
+- **cauda equina syndrome** (back pain with saddle numbness or retention): emergency, urgent MRI;
+- **back or neck pain with fever, weight loss, a history of cancer or pain at night**: possible infection or tumour;
+- **pain after a fall or injury**: possible fracture, imaged by the decision rules first;
+- **a hot swollen joint with fever**: possible septic arthritis.
+
+Without a red flag, non-specific back pain, sciatica, mechanical neck pain, knee osteoarthritis or injury and rotator cuff problems come with guided exercise and physiotherapy (digital included) as usual treatment. With one, the treatment disappears and only what to order is left.
+
 ## Tests and usual treatment
 
 Each hypothesis on the clinician's panel lists the tests to consider and, for conditions that aren't dangerous, the usual first-line treatment, from a table in the knowledge base ([engine/lib/src/workup.dart](engine/lib/src/workup.dart)). The table never gives doses, and the treatment is hidden as soon as an emergency red flag is up: then only what to order is shown. Tests check that every condition has an entry in both languages and that no dose slips in.
@@ -52,10 +63,10 @@ The core (`engine/`, pure Dart) turns speech into findings, red flags and hypoth
 
 It's checked against fictional cases (`eval/`):
 
-| | Development set (20 cases) | Challenge set (10 cases) | English set (14 cases) |
+| | Development set (25 cases) | Challenge set (10 cases) | English set (17 cases) |
 |---|---|---|---|
 | Findings recalled | 100 % | **44 %** | 100 % |
-| Red flags caught | 8 / 8 | **0 / 4** | 8 / 8 |
+| Red flags caught | 10 / 10 | **0 / 4** | 9 / 9 |
 | False red flags | 0 | 1 | 0 |
 | Right condition in top 3 | 100 % | **43 %** | 100 % |
 

@@ -158,5 +158,45 @@
     "absent": [],
     "redFlags": ["anaphylaxis"],
     "diagnosis": "anaphylaxis"
+  },
+  {
+    "id": "c21", "title": "Low back pain after lifting", "mode": "consult",
+    "transcript": "Doente: Tenho 41 anos. Dói-me o fundo das costas desde que carreguei umas caixas há quatro dias.\nMédico: A dor desce pela perna?\nDoente: Não.\nMédico: Tem febre?\nDoente: Não.",
+    "present": ["low_back_pain"],
+    "absent": ["radiating_leg", "fever"],
+    "redFlags": [],
+    "diagnosis": "mechanical_back"
+  },
+  {
+    "id": "c22", "title": "Sciatica without red flags", "mode": "consult",
+    "transcript": "Doente: Tenho dor nas costas que desce pela perna esquerda até ao pé há duas semanas.\nMédico: Sente dormência entre as pernas ou nas nádegas?\nDoente: Não.\nMédico: Tem tido dificuldade em controlar a urina ou as fezes?\nDoente: Não.",
+    "present": ["low_back_pain", "radiating_leg", "one_leg"],
+    "absent": ["saddle_numbness", "bladder_bowel"],
+    "redFlags": [],
+    "diagnosis": "sciatica"
+  },
+  {
+    "id": "c23", "title": "Back pain with saddle numbness and retention", "mode": "intake",
+    "transcript": "Tenho uma dor lombar muito forte e desde ontem sinto dormência nas nádegas e entre as pernas. Hoje não consigo urinar.",
+    "present": ["low_back_pain", "saddle_numbness", "bladder_bowel"],
+    "absent": [],
+    "redFlags": ["cauda_equina"],
+    "diagnosis": "cauda_equina"
+  },
+  {
+    "id": "c24", "title": "Knee twisted playing football", "mode": "intake",
+    "transcript": "Torci o joelho a jogar futebol no sábado. Dói-me o joelho e está inchado, e às vezes o joelho prende.",
+    "present": ["knee_pain", "trauma", "joint_swelling", "locking"],
+    "absent": [],
+    "redFlags": ["fracture"],
+    "diagnosis": "knee_injury"
+  },
+  {
+    "id": "c25", "title": "Shoulder pain lifting the arm", "mode": "intake",
+    "transcript": "Tenho 52 anos. Dói-me o ombro direito há dois meses, dói ao levantar o braço e a dor acorda-me de noite.",
+    "present": ["shoulder_pain", "painful_arc", "night_pain"],
+    "absent": [],
+    "redFlags": [],
+    "diagnosis": "rotator_cuff"
   }
 ]
