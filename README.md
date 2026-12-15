@@ -55,9 +55,3 @@ A working prototype, not a medical device. Clinical rules cover the most common 
 cd engine && dart test            # rules, evaluation sets, report in eval/report.md
 cd ../app && flutter run -d chrome
 ```
-
-## Next
-
-- Run the challenge set with the model and publish the before and after.
-- Patient and clinician on different devices, with records shared between them.
-- A first integration with a clinical record system.
