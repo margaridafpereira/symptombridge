@@ -15,6 +15,12 @@ class ClinicianPanel extends StatelessWidget {
   /// Tapping a suggested question (consultation mode) hands it to the caller.
   final ValueChanged<String>? onAsk;
 
+  /// The line saying whether the language model is in use. Only the demo
+  /// GIFs turn it off: they're generated without the model, and the line
+  /// would talk about the recording rather than the product.
+  @visibleForTesting
+  static bool showModelStatus = true;
+
   @override
   Widget build(BuildContext context) {
     final a = session.assessment;
@@ -23,8 +29,10 @@ class ClinicianPanel extends StatelessWidget {
     final tr = context.tr;
 
     return ListView(padding: const EdgeInsets.all(16), children: [
-      _ModelStatus(session: session),
-      const SizedBox(height: 12),
+      if (showModelStatus) ...[
+        _ModelStatus(session: session),
+        const SizedBox(height: 12),
+      ],
       if (empty)
         _Hint(tr('Assim que o doente falar, os sintomas, os sinais de alarme e as hipóteses aparecem aqui.',
             'As soon as the patient speaks, symptoms, red flags and hypotheses appear here.'))

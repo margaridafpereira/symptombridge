@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:symptom_engine/symptom_engine.dart' show Lang, Speaker;
 import 'package:symptombridge/clinician/access.dart';
+import 'package:symptombridge/screens/clinician_panel.dart';
 import 'package:symptombridge/clinician/demo.dart';
 import 'package:symptombridge/lang.dart';
 import 'package:symptombridge/records/records.dart';
@@ -79,6 +80,7 @@ Future<void> _type(WidgetTester tester, Finder field, String text, {bool send = 
 
 void main() {
   setUpAll(() async {
+    ClinicianPanel.showModelStatus = false; // see its comment
     final dir = Directory(_out);
     if (dir.existsSync()) dir.deleteSync(recursive: true);
     dir.createSync(recursive: true);

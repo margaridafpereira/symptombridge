@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:symptom_engine/symptom_engine.dart' show Lang, Speaker;
 import 'package:symptombridge/clinician/access.dart';
+import 'package:symptombridge/screens/clinician_panel.dart';
 import 'package:symptombridge/clinician/clinician_screens.dart';
 import 'package:symptombridge/clinician/demo.dart';
 import 'package:symptombridge/lang.dart';
@@ -69,6 +70,7 @@ Future<void> _say(WidgetTester tester, String text) async {
 
 void main() {
   setUpAll(() async {
+    ClinicianPanel.showModelStatus = false; // see its comment
     Directory(_out).createSync(recursive: true);
     await _loadFonts();
   });
