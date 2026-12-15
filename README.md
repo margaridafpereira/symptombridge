@@ -43,15 +43,9 @@ A working prototype, not a medical device. Clinical rules cover the most common 
 - **data protection** for health data: institutional sign-in, encrypted storage, an audit log and processing agreements (this demo keeps everything in the browser);
 - **a stronger model**, evaluated on real-world phrasing.
 
-## How well it works today
+## How it's tested
 
-| | Development set (25 cases) | Challenge set (10 cases) | English set (17 cases) |
-|---|---|---|---|
-| Findings recalled | 100 % | **44 %** | 100 % |
-| Red flags caught | 10 / 10 | **0 / 4** | 9 / 9 |
-| Right condition in top 3 | 100 % | **43 %** | 100 % |
-
-The rules alone handle textbook phrasing and miss how people actually talk ("ficou com a cara à banda" for a stroke, "soares frios" misheard for "suores frios"). That's what the model layer is for, and why the challenge set exists. Every miss is in [eval/report.md](eval/report.md).
+Every change runs against fictional clinical cases in Portuguese and English, including a set written on purpose to break it with everyday phrasing ("ficou com a cara à banda" for a stroke, "soares frios" misheard for "suores frios"). That set is where the language model earns its place. The full results, misses included, are in [eval/report.md](eval/report.md).
 
 ## Under the hood
 
