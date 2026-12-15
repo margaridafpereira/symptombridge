@@ -6,9 +6,9 @@ import 'access.dart';
 
 /// Made-up patients for showing the app: a history to browse and pre-visits
 /// waiting in the inbox, one of them an emergency. Loading twice changes
-/// nothing (fixed health numbers and report ids). The pre-visits waiting use
-/// the language model like any other; the past visits are snapshots taken
-/// with the rules, so loading doesn't spend seven model calls at once.
+/// nothing (fixed health numbers and report ids). Like any pre-visit, the
+/// ones waiting meet the language model when the clinician opens them; past
+/// visits are snapshots taken with the rules. Loading spends no quota.
 void loadDemo(Lang l) {
   final now = DateTime.now();
   DateTime ago({int days = 0, int minutes = 0}) => now.subtract(Duration(days: days, minutes: minutes));
@@ -37,7 +37,7 @@ void loadDemo(Lang l) {
   void waiting(String id, Patient p, String transcript, DateTime at) {
     final reportId = 'demo-$id-${l.name}';
     if (Inbox.instance.items.any((i) => i.reportId == reportId)) return;
-    final s = Session(lang: l)..load(transcript);
+    final s = Session(lang: l, rulesOnly: true)..load(transcript);
     Records.instance.saveReport(ClinicalReport.fromSession(s, id: reportId, patientId: p.id, kind: ReportKind.preVisit, at: at));
     Inbox.instance.add(SentIntake(s, at, patient: p, reportId: reportId));
   }

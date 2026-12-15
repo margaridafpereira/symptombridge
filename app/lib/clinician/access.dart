@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
 import '../records/records.dart';
+import '../records/storage.dart';
 import '../session.dart';
 
 /// Who may see the clinician's screen. A real deployment would use the
@@ -50,32 +53,86 @@ class SentIntake {
   }
 }
 
-/// Pre-visit interviews waiting for the clinician. In this single-device demo
-/// they live in memory; across devices it would be a small sync service.
+/// Pre-visit interviews waiting for the clinician, kept in this browser so a
+/// reload doesn't lose them. Across devices it would be a small sync service.
 class Inbox extends ChangeNotifier {
   Inbox._();
   static final instance = Inbox._();
 
+  static const _key = 'symptombridge.inbox.v1';
+
   final _items = <SentIntake>[];
+  bool _loaded = false;
 
-  /// Emergencies first, then urgent, then the oldest.
-  List<SentIntake> get items => [..._items]..sort((a, b) {
-      int rank(SentIntake i) => i.emergency ? 0 : (i.urgent ? 1 : 2);
-      final r = rank(a).compareTo(rank(b));
-      return r != 0 ? r : a.sentAt.compareTo(b.sentAt);
-    });
+  /// Each one is read again with the rules; the model joins when the
+  /// clinician opens it.
+  void _load() {
+    if (_loaded) return;
+    _loaded = true;
+    final raw = readStore(_key);
+    if (raw == null) return;
+    try {
+      for (final j in jsonDecode(raw) as List) {
+        final m = j as Map<String, dynamic>;
+        final session = Session(lang: Lang.values.byName(m['lang'] as String), rulesOnly: true)..load(m['transcript'] as String);
+        final patientId = m['patientId'] as String?;
+        _items.add(SentIntake(session, DateTime.parse(m['sentAt'] as String),
+            patient: patientId == null ? null : Records.instance.patient(patientId), reportId: m['reportId'] as String?));
+      }
+    } catch (_) {
+      // Written by an incompatible version: start with an empty inbox.
+      _items.clear();
+    }
+  }
 
-  void add(SentIntake i) {
-    _items.add(i);
+  void _save() {
+    writeStore(_key, jsonEncode([
+      for (final i in _items)
+        {
+          'lang': i.session.lang.name,
+          'transcript': i.session.transcript,
+          'sentAt': i.sentAt.toIso8601String(),
+          if (i.patient != null) 'patientId': i.patient!.id,
+          if (i.reportId != null) 'reportId': i.reportId,
+        },
+    ]));
     notifyListeners();
   }
 
-  @visibleForTesting
-  void clear() => _items.clear();
+  /// Emergencies first, then urgent, then the oldest.
+  List<SentIntake> get items {
+    _load();
+    return [..._items]..sort((a, b) {
+        int rank(SentIntake i) => i.emergency ? 0 : (i.urgent ? 1 : 2);
+        final r = rank(a).compareTo(rank(b));
+        return r != 0 ? r : a.sentAt.compareTo(b.sentAt);
+      });
+  }
 
+  void add(SentIntake i) {
+    _load();
+    _items.add(i);
+    _save();
+  }
+
+  @visibleForTesting
+  void clear() {
+    _items.clear();
+    _loaded = true;
+  }
+
+  /// As after a page reload: forget what is in memory, read the store again.
+  @visibleForTesting
+  void reloadForTest() {
+    _items.clear();
+    _loaded = false;
+  }
+
+  /// Archives it: it leaves the inbox; the pre-visit stays in the patient's history.
   void remove(SentIntake i) {
+    _load();
     _items.remove(i);
     i.session.dispose();
-    notifyListeners();
+    _save();
   }
 }

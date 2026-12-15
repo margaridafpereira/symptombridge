@@ -49,6 +49,8 @@ class _ConsultScreenState extends State<ConsultScreen> {
   @override
   void initState() {
     super.initState();
+    // A pre-visit was read with the rules only; the clinician gets the model.
+    _session.useModel();
     final id = widget.exampleId;
     if (id != null) {
       _loadCases().then((cases) {

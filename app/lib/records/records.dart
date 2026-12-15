@@ -66,6 +66,8 @@ class ClinicalReport {
     required this.facts,
     required this.redFlags,
     required this.hypotheses,
+    this.tests = const [],
+    this.treatment = const [],
     this.assessment = '',
     this.plan = '',
   });
@@ -85,6 +87,11 @@ class ClinicalReport {
   final List<(String, String)> facts;
   final List<ReportFlag> redFlags;
   final List<String> hypotheses;
+
+  /// From the knowledge base for the top hypotheses, when the report was made.
+  /// No usual treatment when an emergency red flag was up.
+  final List<String> tests;
+  final List<String> treatment;
 
   /// Written by the clinician.
   final String assessment;
@@ -137,6 +144,14 @@ class ClinicalReport {
         for (final f in a.redFlags) ReportFlag(f.label(l), f.urgency == Urgency.emergency, l.pick(f.actionPt, f.actionEn)),
       ],
       hypotheses: [for (final h in a.hypotheses) h.condition.label(l)],
+      tests: {
+        for (final h in a.hypotheses.take(3)) ...?workupFor(h.condition)?.tests(l),
+      }.toList(),
+      treatment: a.redFlags.any((f) => f.urgency == Urgency.emergency)
+          ? const []
+          : {
+              for (final h in a.hypotheses.take(3)) ...?workupFor(h.condition)?.treatment(l),
+            }.toList(),
       assessment: assessment,
       plan: plan,
     );
@@ -154,6 +169,8 @@ class ClinicalReport {
         facts: facts,
         redFlags: redFlags,
         hypotheses: hypotheses,
+        tests: tests,
+        treatment: treatment,
         assessment: assessment ?? this.assessment,
         plan: plan ?? this.plan,
       );
@@ -182,6 +199,8 @@ class ClinicalReport {
     section(l.pick('Dados', 'Details'), facts.map((f) => '${f.$1}: ${f.$2}'));
     section(l.pick('Nega', 'Denies'), denied);
     section(l.pick('Hipóteses sugeridas (apoio à decisão)', 'Suggested hypotheses (decision support)'), hypotheses);
+    section(l.pick('Exames a considerar', 'Tests to consider'), tests);
+    section(l.pick('Tratamento habitual (orientação geral, sem doses)', 'Usual treatment (general guidance, no doses)'), treatment);
     if (assessment.trim().isNotEmpty) b..writeln(l.pick('Avaliação do médico', "Clinician's assessment"))..writeln(assessment.trim())..writeln();
     if (plan.trim().isNotEmpty) b..writeln(l.pick('Plano', 'Plan'))..writeln(plan.trim())..writeln();
     b..writeln(l.pick('Transcrição', 'Transcript'))..writeln(transcript);
@@ -225,6 +244,8 @@ ${list(l.pick('Queixas', 'Complaints'), complaints)}
 ${list(l.pick('Dados', 'Details'), facts.map((f) => '${f.$1}: ${f.$2}'))}
 ${list(l.pick('Nega', 'Denies'), denied)}
 ${list(l.pick('Hipóteses sugeridas (apoio à decisão)', 'Suggested hypotheses (decision support)'), hypotheses)}
+${list(l.pick('Exames a considerar', 'Tests to consider'), tests)}
+${list(l.pick('Tratamento habitual (orientação geral, sem doses)', 'Usual treatment (general guidance, no doses)'), treatment)}
 ${text(l.pick('Avaliação do médico', "Clinician's assessment"), assessment)}
 ${text(l.pick('Plano', 'Plan'), plan)}
 ${text(l.pick('Transcrição', 'Transcript'), transcript)}
@@ -244,6 +265,8 @@ ${text(l.pick('Transcrição', 'Transcript'), transcript)}
         'facts': [for (final f in facts) [f.$1, f.$2]],
         'redFlags': [for (final f in redFlags) f.toJson()],
         'hypotheses': hypotheses,
+        'tests': tests,
+        'treatment': treatment,
         'assessment': assessment,
         'plan': plan,
       };
@@ -260,6 +283,9 @@ ${text(l.pick('Transcrição', 'Transcript'), transcript)}
         facts: [for (final f in j['facts'] as List) ((f as List)[0] as String, f[1] as String)],
         redFlags: [for (final f in j['redFlags'] as List) ReportFlag.fromJson(f as Map<String, dynamic>)],
         hypotheses: (j['hypotheses'] as List).cast<String>(),
+        // Reports saved before these existed have none.
+        tests: (j['tests'] as List? ?? const []).cast<String>(),
+        treatment: (j['treatment'] as List? ?? const []).cast<String>(),
         assessment: j['assessment'] as String? ?? '',
         plan: j['plan'] as String? ?? '',
       );

@@ -169,6 +169,8 @@ class _ReportScreenState extends State<ReportScreen> {
       facts: _draft.facts,
       redFlags: _draft.redFlags,
       hypotheses: _draft.hypotheses,
+      tests: _draft.tests,
+      treatment: _draft.treatment,
       assessment: _assessment.text,
       plan: _plan.text,
     );
@@ -303,6 +305,9 @@ class ReportBody extends StatelessWidget {
       section(l.pick('Dados', 'Details'), [for (final f in report.facts) line('${f.$1}: ${f.$2}')]),
       section(l.pick('Nega', 'Denies'), [for (final d in report.denied) line(d)]),
       section(l.pick('Hipóteses sugeridas', 'Suggested hypotheses'), [for (final h in report.hypotheses) line(h)]),
+      section(l.pick('Exames a considerar', 'Tests to consider'), [for (final t in report.tests) line(t)]),
+      section(l.pick('Tratamento habitual (orientação geral, sem doses)', 'Usual treatment (general guidance, no doses)'),
+          [for (final t in report.treatment) line(t)]),
       if (showNotes) ...[
         section(l.pick('Avaliação do médico', "Clinician's assessment"),
             [if (report.assessment.trim().isNotEmpty) Text(report.assessment.trim(), style: const TextStyle(height: 1.4))]),

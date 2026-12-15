@@ -57,6 +57,7 @@ class ClinicianPanel extends StatelessWidget {
                       rank: i + 1,
                       onAsk: onAsk,
                       emergency: a.redFlags.any((f) => f.urgency == Urgency.emergency),
+                      sex: e.sex,
                     ),
                   _Muted(tr(
                     'Exames e tratamento habitual são orientações gerais, sem doses: confirmar alergias, interações, gravidez e função renal, e seguir as normas locais.',
@@ -245,13 +246,16 @@ class _FindingChip extends StatelessWidget {
 }
 
 class _HypothesisCard extends StatelessWidget {
-  const _HypothesisCard({required this.h, required this.rank, this.onAsk, this.emergency = false});
+  const _HypothesisCard({required this.h, required this.rank, this.onAsk, this.emergency = false, this.sex});
   final Hypothesis h;
   final int rank;
   final ValueChanged<String>? onAsk;
 
   /// An emergency red flag is up: no usual treatment, only what to order.
   final bool emergency;
+
+  /// The patient's stated sex, so suggested questions agree with them.
+  final Sex? sex;
 
   @override
   Widget build(BuildContext context) {
@@ -284,8 +288,8 @@ class _HypothesisCard extends StatelessWidget {
               for (final c in h.askNext.take(3))
                 ActionChip(
                   avatar: const Icon(Icons.help_outline, size: 16),
-                  label: Text(c.ask(lang)!),
-                  onPressed: onAsk == null ? null : () => onAsk!(c.ask(lang)!),
+                  label: Text(c.ask(lang, sex: sex)!),
+                  onPressed: onAsk == null ? null : () => onAsk!(c.ask(lang, sex: sex)!),
                 ),
             ]),
           ],

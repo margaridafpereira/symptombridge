@@ -134,7 +134,8 @@ class IntakeScreen extends StatefulWidget {
 }
 
 class _IntakeScreenState extends State<IntakeScreen> {
-  final _session = Session();
+  // Rules only while the patient answers: the model runs once the clinician opens it.
+  final _session = Session(rulesOnly: true);
   final _speech = SpeechInput();
   final _voice = Voice();
   final _input = TextEditingController();
@@ -356,7 +357,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
     for (final MapEntry(key: complaint, value: checks) in _screening.entries) {
       if (!e.has(complaint)) continue;
       for (final id in checks) {
-        if (open(id)) return _Question(conceptsById[id]!.ask(l)!, _Kind.concept, concept: id);
+        if (open(id)) return _Question(conceptsById[id]!.ask(l, sex: e.sex)!, _Kind.concept, concept: id);
       }
     }
     // Nothing recognised yet: ask once for more, in the patient's words.
@@ -376,13 +377,13 @@ class _IntakeScreenState extends State<IntakeScreen> {
     }
     for (final h in hypotheses.take(3)) {
       for (final c in h.askNext) {
-        if (open(c.id)) return _Question(c.ask(l)!, _Kind.concept, concept: c.id);
+        if (open(c.id)) return _Question(c.ask(l, sex: e.sex)!, _Kind.concept, concept: c.id);
       }
     }
     // Still little to go on: the general questions, so the clinician gets
     // more than one line.
     for (final id in _general) {
-      if (open(id)) return _Question(conceptsById[id]!.ask(l)!, _Kind.concept, concept: id);
+      if (open(id)) return _Question(conceptsById[id]!.ask(l, sex: e.sex)!, _Kind.concept, concept: id);
     }
     return null;
   }

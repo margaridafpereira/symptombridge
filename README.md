@@ -21,8 +21,8 @@ On request, the language model adds notes for this patient (age, sex, pregnancy,
 
 ## Clinical report and patient history
 
-- **Report:** at the end of a consultation the clinician opens the report. Red flags, complaints with the patient's own words, stated details, what the patient denies and the suggested hypotheses are filled in from the conversation; the clinician writes the assessment and the plan. It can be copied as plain text, or printed and saved as PDF from the browser's print dialog.
-- **History:** every pre-visit and report is kept per patient, newest first, with complaints that keep coming back. The same health number is the same patient; without one, the same name and birth year are. When a known patient's pre-visit is opened, a strip above the panel shows their last visit.
+- **Report:** at the end of a consultation the clinician opens the report. Red flags, complaints with the patient's own words, stated details, what the patient denies and the suggested hypotheses are filled in from the conversation; the clinician writes the assessment and the plan. It also keeps the tests to consider and the usual treatment from the knowledge base at that moment. It can be copied as plain text, or printed and saved as PDF from the browser's print dialog.
+- **History:** every pre-visit and report is kept per patient, newest first, with complaints that keep coming back. The same health number is the same patient; without one, the same name and birth year are. When a known patient's pre-visit is opened, a strip above the panel shows their last visit. Pre-visits waiting for the clinician are kept in the browser too, so a reload doesn't lose them.
 - Each report is a snapshot: a later version of the rules never rewrites an old one. In this demo the records stay in the browser (localStorage); a real deployment would write to the institution's clinical record.
 - **Export and import:** the whole history can be exported as a JSON file and imported in another browser. Importing only adds: a patient already on file (same health number) keeps their record and gets the new reports, and a report already there is never overwritten. A file that isn't a SymptomBridge history is rejected before anything changes.
 
@@ -80,7 +80,7 @@ cd ../app && flutter run -d chrome
 
 ## The language-model layer
 
-To understand how people actually talk, a model reads the transcript on top of the rules. It's free: Google's Gemini free tier, called through a small Cloudflare Worker ([worker/worker.js](worker/worker.js)) that keeps the key secret, only answers this site and only does this one task.
+To understand how people actually talk, a model reads the transcript on top of the rules. It runs on the clinician's screen only: the pre-visit is read with the rules while the patient answers, and the model reads it once the clinician opens it, so the free quota isn't spent on every answer. It's free: Google's Gemini free tier, called through a small Cloudflare Worker ([worker/worker.js](worker/worker.js)) that keeps the key secret, only answers this site and only does this one task.
 
 Safety is in the code, not just the docs ([engine/test/merge_test.dart](engine/test/merge_test.dart)):
 

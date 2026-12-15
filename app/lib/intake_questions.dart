@@ -68,6 +68,7 @@ List<String> spokenTexts(Lang l) => {
       durationQuestion(l),
       severityQuestion(l),
       emergencyMessage(l),
-      for (final c in concepts) ?c.ask(l),
+      for (final c in concepts)
+        for (final s in Sex.values) ?c.ask(l, sex: s),
     }.toList()
       ..sort();

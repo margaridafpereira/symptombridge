@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:symptom_engine/symptom_engine.dart' show Lang, Sex;
+import 'package:symptom_engine/symptom_engine.dart' show Lang, Sex, conceptsById;
 import 'package:symptombridge/intake_questions.dart';
 import 'package:symptombridge/clinician/access.dart';
 import 'package:symptombridge/clinician/demo.dart';
@@ -300,6 +300,44 @@ void main() {
     expect(complaintQuestion(Lang.pt, sex: Sex.male), contains('O que o traz'));
     expect(complaintQuestion(Lang.pt, sex: Sex.female), contains('O que a traz'));
     expect(complaintQuestion(Lang.pt), isNot(matches(RegExp(r'\b[oa] traz'))));
+  });
+
+  test('report: tests to consider are kept with it, and no usual treatment in an emergency', () {
+    final p = Records.instance.findOrCreate(name: 'Ana Teste');
+    final simple = Session(rulesOnly: true)..load('Doente: Tenho dor de cabeça dos dois lados, tipo aperto.');
+    final r = ClinicalReport.fromSession(simple, patientId: p.id, kind: ReportKind.consultation);
+    expect(r.tests, isNotEmpty);
+    expect(r.treatment, isNotEmpty);
+    expect(r.toText(p), contains('Exames a considerar'));
+    final back = ClinicalReport.fromJson(jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>);
+    expect(back.treatment, r.treatment);
+
+    final cardiac = Session(rulesOnly: true)..load('Doente: Tenho um aperto no peito que vai para o braço esquerdo e suores frios.');
+    final c = ClinicalReport.fromSession(cardiac, patientId: p.id, kind: ReportKind.consultation);
+    expect(c.tests, contains('ECG de 12 derivações nos primeiros 10 minutos'));
+    expect(c.treatment, isEmpty);
+    simple.dispose();
+    cardiac.dispose();
+  });
+
+  test('inbox: pre-visits waiting survive a page reload', () {
+    loadDemo(Lang.pt);
+    expect(Inbox.instance.items.length, 3);
+    Inbox.instance.reloadForTest();
+    final again = Inbox.instance.items;
+    expect(again.length, 3);
+    expect(again.first.emergency, isTrue);
+    expect(again.first.patient?.name, 'Maria Santos');
+    Inbox.instance.remove(again.last);
+    Inbox.instance.reloadForTest();
+    expect(Inbox.instance.items.length, 2, reason: 'archiving is kept too');
+  });
+
+  test('pre-visit questions agree with a woman in Portuguese', () {
+    final light = conceptsById['photophobia']!;
+    expect(light.ask(Lang.pt, sex: Sex.female), 'A luz incomoda-a?');
+    expect(light.ask(Lang.pt, sex: Sex.male), 'A luz incomoda-o?');
+    expect(light.ask(Lang.en, sex: Sex.female), 'Does light bother you?');
   });
 
   test('demo: made-up patients with history and three pre-visits waiting, loaded once', () {

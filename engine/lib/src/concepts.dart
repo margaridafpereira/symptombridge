@@ -4,6 +4,7 @@
 /// ones live in lexicon_en.dart.
 library;
 
+import 'extractor.dart' show Sex;
 import 'lang.dart';
 import 'lexicon_en.dart';
 
@@ -19,6 +20,7 @@ class Concept {
     this.snomed,
     this.askEn,
     this.askPt,
+    this.askPtFemale,
     this.negationInside = false,
   });
 
@@ -37,6 +39,10 @@ class Concept {
   final String? askEn;
   final String? askPt;
 
+  /// Portuguese agrees with the patient: the question for a woman, where it
+  /// differs ("confusa", "parada", "incomoda-a").
+  final String? askPtFemale;
+
   /// The phrase itself contains a negation ("não consigo falar"), so a "não"
   /// in it must not flip the finding.
   final bool negationInside;
@@ -45,7 +51,9 @@ class Concept {
   List<String> phrasesFor(Lang lang) => lang == Lang.pt ? phrases : englishPhrases[id] ?? const [];
 
   String label(Lang lang) => lang.pick(pt, en);
-  String? ask(Lang lang) => lang == Lang.pt ? askPt : askEn;
+  /// The question, worded for the patient when their sex is known. English
+  /// needs no agreement; Portuguese defaults to the masculine generic.
+  String? ask(Lang lang, {Sex? sex}) => lang == Lang.en ? askEn : (sex == Sex.female ? askPtFemale ?? askPt : askPt);
 }
 
 const concepts = <Concept>[
@@ -106,7 +114,7 @@ const concepts = <Concept>[
   ], snomed: '161882006', negationInside: true, askEn: 'Is your neck stiff?', askPt: 'Tem o pescoço rígido?'),
   Concept('photophobia', 'Light hurts', 'A luz incomoda', [
     r'fotofobia', r'(a )?luz (me )?(incomoda|faz doer|irrita|faz mal)', r'incomoda(-me)? a luz', r'nao suporto a luz',
-  ], snomed: '409668002', negationInside: true, askEn: 'Does light bother you?', askPt: 'A luz incomoda-o?'),
+  ], snomed: '409668002', negationInside: true, askEn: 'Does light bother you?', askPt: 'A luz incomoda-o?', askPtFemale: 'A luz incomoda-a?'),
   Concept('face_droop', 'Face drooping', 'Face descaída', [
     r'boca (torta|ao lado|descaida|de lado)', r'cara (torta|descaida)', r'(lado|metade) da cara (descaid\w*|dormente|parad\w*)',
   ], askEn: 'Any drooping of the face?', askPt: 'Notou a cara ou a boca descaída?'),
@@ -119,7 +127,8 @@ const concepts = <Concept>[
   ], snomed: '8011004', negationInside: true, askEn: 'Any trouble speaking?', askPt: 'Tem dificuldade em falar?'),
   Concept('confusion', 'Confusion', 'Confusão', [
     r'confus[oa]', r'desorientad\w*', r'nao (sabe|sei) onde (esta|estou)', r'(muito )?sonolent\w*',
-  ], negationInside: true, askEn: 'Any confusion or drowsiness?', askPt: 'Tem estado confuso ou sonolento?'),
+  ], negationInside: true, askEn: 'Any confusion or drowsiness?', askPt: 'Tem estado confuso ou sonolento?',
+      askPtFemale: 'Tem estado confusa ou sonolenta?'),
 
   // Breathing
   Concept('dyspnea', 'Shortness of breath', 'Falta de ar', [
@@ -128,7 +137,8 @@ const concepts = <Concept>[
   ], snomed: '267036007', askEn: 'Any shortness of breath?', askPt: 'Tem falta de ar?'),
   Concept('at_rest', 'Even at rest', 'Mesmo em repouso', [
     r'em repouso', r'mesmo (parad[oa]|sentad[oa]|deitad[oa])', r'sem fazer nada',
-  ], kind: Kind.modifier, askEn: 'Are you short of breath even at rest?', askPt: 'Tem falta de ar mesmo parado?'),
+  ], kind: Kind.modifier, askEn: 'Are you short of breath even at rest?', askPt: 'Tem falta de ar mesmo parado?',
+      askPtFemale: 'Tem falta de ar mesmo parada?'),
   Concept('cannot_finish_sentences', "Can't finish sentences", 'Não consegue acabar frases', [
     r'nao consigo (terminar|acabar) (as )?frases', r'nao consigo falar (de|com) (tanta )?falta de ar',
   ], negationInside: true),
@@ -176,7 +186,8 @@ const concepts = <Concept>[
       kind: Kind.modifier),
   Concept('immobility', 'Recent travel, surgery or bed rest', 'Viagem longa, cirurgia ou acamado recente', [
     r'viagem (longa|de avia|de muitas horas)', r'voo (longo|de \d+ horas)', r'acamad\w*', r'(fui )?operad[oa]', r'cirurgia', r'\bgesso',
-  ], kind: Kind.history, askEn: 'Any recent long trip, surgery or bed rest?', askPt: 'Fez alguma viagem longa, cirurgia ou esteve acamado?'),
+  ], kind: Kind.history, askEn: 'Any recent long trip, surgery or bed rest?', askPt: 'Fez alguma viagem longa, cirurgia ou esteve acamado?',
+      askPtFemale: 'Fez alguma viagem longa, cirurgia ou esteve acamada?'),
 
   // Abdomen
   Concept('abdominal_pain', 'Abdominal pain', 'Dor abdominal', [

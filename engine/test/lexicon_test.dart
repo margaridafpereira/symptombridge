@@ -8,10 +8,12 @@ void main() {
     test('every suggested question is understood as its own concept (${lang.name})', () {
       final misses = <String>[];
       for (final c in concepts) {
-        final q = c.ask(lang);
-        if (q == null) continue;
-        final found = questionFindings(q, lang, answer: true).map((f) => f.concept.id).toSet();
-        if (!found.contains(c.id)) misses.add('${c.id}: "$q" → $found');
+        for (final sex in [Sex.male, Sex.female]) {
+          final q = c.ask(lang, sex: sex);
+          if (q == null) continue;
+          final found = questionFindings(q, lang, answer: true).map((f) => f.concept.id).toSet();
+          if (!found.contains(c.id)) misses.add('${c.id}: "$q" → $found');
+        }
       }
       expect(misses, isEmpty, reason: misses.join('\n'));
     });

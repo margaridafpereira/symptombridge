@@ -20,17 +20,28 @@ const voiceAgentEnabled = bool.fromEnvironment('SB_VOICE_AGENT', defaultValue: t
 /// away with the rules; the language model runs after a pause, so the free
 /// quota is not spent on every word.
 class Session extends ChangeNotifier {
-  /// [rulesOnly] never calls the model: for the demo examples, so loading
-  /// them doesn't spend the free quota.
+  /// [rulesOnly] doesn't call the model until [useModel]: the pre-visit (the
+  /// patient never sees what it adds) and the demo examples, so the free
+  /// quota goes on the clinician's screen only.
   Session({Understander? understander, Lang? lang, bool rulesOnly = false, this.modelDelay = const Duration(milliseconds: 1500)})
-      : understander = rulesOnly ? null : understander ?? (workerUrl.isEmpty ? null : WorkerUnderstander(Uri.parse(workerUrl))),
+      : understander = rulesOnly ? null : understander ?? _workerModel(),
         lang = lang ?? appLang.value;
+
+  static Understander? _workerModel() => workerUrl.isEmpty ? null : WorkerUnderstander(Uri.parse(workerUrl));
 
   /// The language this conversation is held in, fixed when it starts: it
   /// decides the lexicon, the speech recognition and the transcript labels.
   final Lang lang;
 
-  final Understander? understander;
+  Understander? understander;
+
+  /// The clinician opened it: read the whole conversation with the model
+  /// once, then on every new line as usual.
+  void useModel() {
+    if (understander != null) return;
+    understander = _workerModel();
+    if (understander != null && turns.isNotEmpty) _assess(immediateModel: true);
+  }
   final Duration modelDelay;
 
   final turns = <Utterance>[];
