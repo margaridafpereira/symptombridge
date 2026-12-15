@@ -6,7 +6,7 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 
 **▶ Try it: [margaridafpereira.github.io/symptombridge](https://margaridafpereira.github.io/symptombridge/)** · in English: [?lang=en](https://margaridafpereira.github.io/symptombridge/?lang=en) · straight to an example: [?caso=c01](https://margaridafpereira.github.io/symptombridge/?caso=c01) (Portuguese) or [?caso=e01](https://margaridafpereira.github.io/symptombridge/?caso=e01) (English) · clinician area code: **`2468`** (demo only) · **with made-up patients already in: [?demo](https://margaridafpereira.github.io/symptombridge/?demo)** ([in English](https://margaridafpereira.github.io/symptombridge/?demo&lang=en))
 
-![The clinician's screen during a consultation](docs/consultation.png)
+![SymptomBridge in seven steps: the pre-visit, the clinician's inbox and panel, the pattern over time, the timeline and the report](docs/demo.gif)
 
 ## One app, two moments
 
