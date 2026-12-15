@@ -22,6 +22,7 @@ void main() {
   test('the same complaint in three visits raises it, even in one system', () {
     final alert = longitudinalPattern([v(6, {'headache'}), v(3, {'headache'}), v(1, {'headache'})], now: now);
     expect(alert?.recurring.single.id, 'headache');
+    expect(alert!.text(Lang.en), contains('underlying cause'));
   });
 
   test('no pattern: too few visits, one system, or visits older than the window', () {

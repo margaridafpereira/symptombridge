@@ -413,7 +413,7 @@ void main() {
     expect(Records.instance.reportsFor(maria.id).every((r) => r.lang == Lang.en), isTrue);
     expect(Inbox.instance.items.length, 5);
     final withPattern = [for (final p in Records.instance.patients) if (Records.instance.patternFor(p.id) != null) p.name];
-    expect(withPattern, ['Inês Ferreira'], reason: 'only the patient whose story calls for it');
+    expect(withPattern.toSet(), {'Inês Ferreira', 'João Silva', 'Sara Lopes'}, reason: 'only the patients whose story calls for it');
   });
 
   testWidgets('the patient screen shows the timeline and the pattern', (tester) async {
@@ -436,7 +436,7 @@ void main() {
   test('demo: made-up patients with history and three pre-visits waiting, loaded once', () {
     loadDemo(Lang.pt);
     loadDemo(Lang.pt);
-    expect(Records.instance.patients.length, 6);
+    expect(Records.instance.patients.length, 7);
     expect(Inbox.instance.items.length, 5);
     expect(Inbox.instance.items.first.emergency, isTrue, reason: 'the emergency comes first');
     final carlos = Records.instance.patients.firstWhere((p) => p.name == 'Carlos Mendes');

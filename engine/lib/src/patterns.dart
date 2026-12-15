@@ -78,10 +78,15 @@ class PatternAlert {
         l.pick('repetem-se: ${recurring.map((c) => c.label(l).toLowerCase()).join(', ')}',
             'recurring: ${recurring.map((c) => c.label(l).toLowerCase()).join(', ')}'),
     ];
-    return '${parts.join('; ')}. ${l.pick(
-      'Considerar uma causa comum (por exemplo, doença autoimune) e referenciação.',
-      'Consider a common cause (for example, autoimmune disease) and referral.',
-    )}';
+    // Crossing systems points at one cause behind them; one complaint that
+    // keeps coming back points at why it does.
+    return '${parts.join('; ')}. ${crossing ? l.pick(
+        'Considerar uma causa comum (por exemplo, doença autoimune) e referenciação.',
+        'Consider a common cause (for example, autoimmune disease) and referral.',
+      ) : l.pick(
+        'Considerar uma causa subjacente e referenciação.',
+        'Consider an underlying cause and referral.',
+      )}';
   }
 }
 

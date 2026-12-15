@@ -67,6 +67,15 @@ void loadDemo(Lang l) {
     l.pick('Doente: Sim, suores frios.', 'Patient: Yes, cold sweats.'),
   ]), ago(minutes: 4));
 
+  // João: headaches five months ago and two months ago; now they're back:
+  // one complaint in three visits.
+  report('joao-0', joao, ReportKind.consultation, l.pick(
+    'Médico: O que o traz cá?\nDoente: Tenho dor de cabeça há uma semana.',
+    "Doctor: What brings you in?\nPatient: I've had a headache for a week.",
+  ), ago(days: 150),
+      assessment: l.pick('Exame neurológico normal.', 'Normal neurological examination.'),
+      plan: l.pick('Paracetamol em SOS.', 'Paracetamol as needed.'));
+
   // João: tension headache two months ago; the headache is back.
   report('joao-1', joao, ReportKind.consultation, l.pick(
     'Médico: O que o traz cá?\nDoente: Dói-me a cabeça há dois dias, dos dois lados, tipo aperto.\nMédico: Tem febre?\nDoente: Não.\nMédico: Começou de repente, em segundos?\nDoente: Não, foi aos poucos.',
@@ -142,6 +151,28 @@ void loadDemo(Lang l) {
     l.pick('Doente: Tenho andado confusa, esqueço-me das coisas, e continuo com dor de cabeça e muito cansada.',
         "Patient: I've been confused, I keep forgetting things, and I still have a headache and I'm very tired."),
   ]), ago(minutes: 12));
+
+  // Sara: stomach pain and diarrhoea that keep coming back, and now weight
+  // loss: three visits to browse, the pattern in her history.
+  final sara = Records.instance.findOrCreate(name: 'Sara Lopes', healthNumber: '900000008', birthYear: 1998);
+  report('sara-1', sara, ReportKind.consultation, l.pick(
+    'Médico: O que a traz cá?\nDoente: Tenho dor de barriga e diarreia há duas semanas.',
+    "Doctor: What brings you in?\nPatient: I've had stomach pain and diarrhoea for two weeks.",
+  ), ago(days: 300),
+      assessment: l.pick('Provável gastroenterite.', 'Probably gastroenteritis.'),
+      plan: l.pick('Hidratação; reavaliar se persistir.', 'Fluids; review if it persists.'));
+  report('sara-2', sara, ReportKind.consultation, l.pick(
+    'Médico: O que a traz cá?\nDoente: Voltei a ter dor de barriga e diarreia.',
+    'Doctor: What brings you in?\nPatient: The stomach pain and diarrhoea are back.',
+  ), ago(days: 180),
+      assessment: l.pick('Provável síndrome do intestino irritável.', 'Probably irritable bowel syndrome.'),
+      plan: l.pick('Dieta e probiótico.', 'Diet and a probiotic.'));
+  report('sara-3', sara, ReportKind.consultation, l.pick(
+    'Médico: Como tem passado?\nDoente: Continuo com dor de barriga e diarreia, e perdi peso.',
+    "Doctor: How have you been?\nPatient: I still have stomach pain and diarrhoea, and I've lost weight.",
+  ), ago(days: 45),
+      assessment: l.pick('Sem alterações ao exame.', 'Normal examination.'),
+      plan: l.pick('Análises de rotina.', 'Routine blood tests.'));
 
   // Carlos: two visits, nothing waiting: a history to browse.
   report('carlos-1', carlos, ReportKind.consultation, l.pick(
