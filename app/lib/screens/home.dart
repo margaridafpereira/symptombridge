@@ -53,9 +53,9 @@ class HomeScreen extends StatelessWidget {
                       child: Text(
                         context.tr(
                           'Projeto de demonstração, não é um dispositivo médico. Aqui nunca recebe um diagnóstico: as '
-                              'respostas vão para um profissional, que decide. Use casos fictícios, nunca dados reais.',
+                              'respostas vão para um profissional, que decide.',
                           'A demo project, not a medical device. You never get a diagnosis here: your answers go to a '
-                              'professional, who decides. Please use made-up cases, never real health data.',
+                              'professional, who decides.',
                         ),
                         style: const TextStyle(color: C.muted, fontSize: 13, height: 1.4),
                       ),
