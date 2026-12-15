@@ -15,37 +15,8 @@ void loadDemo(Lang l) {
   bool otherLanguage(String? id) => id != null && id.startsWith('demo-') && !id.endsWith('-${l.name}');
   Records.instance.removeReports((r) => otherLanguage(r.id));
   Inbox.instance.removeWhere((i) => otherLanguage(i.reportId));
-  final now = DateTime.now();
-  DateTime ago({int days = 0, int minutes = 0}) => now.subtract(Duration(days: days, minutes: minutes));
-
-  // An intake transcript as the app would have written it.
-  String intake(String sex, int age, List<String> lines) => [
-        '${l.pick('Médico', 'Doctor')}: ${l.pick('Olá. Antes de começarmos: é homem ou mulher?', 'Hello. Before we start: are you a man or a woman?')}',
-        '${l.pick('Doente', 'Patient')}: $sex',
-        '${l.pick('Médico', 'Doctor')}: ${l.pick('Que idade tem?', 'How old are you?')}',
-        '${l.pick('Doente', 'Patient')}: ${l.pick('Tenho $age anos.', "I'm $age years old.")}',
-        '${l.pick('Médico', 'Doctor')}: ${l.pick('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.', 'Thank you. What brings you in today? Tell me in your own words.')}',
-        ...lines,
-      ].join('\n');
-  final man = l.pick('Sou um homem.', "I'm a man.");
-  final woman = l.pick('Sou uma mulher.', "I'm a woman.");
-
-  ClinicalReport report(String id, Patient p, ReportKind kind, String transcript, DateTime at,
-      {String assessment = '', String plan = ''}) {
-    final s = Session(lang: l, rulesOnly: true)..load(transcript);
-    final r = ClinicalReport.fromSession(s, id: 'demo-$id-${l.name}', patientId: p.id, kind: kind, at: at, assessment: assessment, plan: plan);
-    s.dispose();
-    Records.instance.saveReport(r);
-    return r;
-  }
-
-  void waiting(String id, Patient p, String transcript, DateTime at) {
-    final reportId = 'demo-$id-${l.name}';
-    if (Inbox.instance.items.any((i) => i.reportId == reportId)) return;
-    final s = Session(lang: l, rulesOnly: true)..load(transcript);
-    Records.instance.saveReport(ClinicalReport.fromSession(s, id: reportId, patientId: p.id, kind: ReportKind.preVisit, at: at));
-    Inbox.instance.add(SentIntake(s, at, patient: p, reportId: reportId));
-  }
+  final k = _Kit(l);
+  final ago = k.ago, intake = k.intake, report = k.report, waiting = k.waiting, man = k.man, woman = k.woman;
 
   final maria = Records.instance.findOrCreate(name: 'Maria Santos', healthNumber: '900000001', birthYear: 1958);
   final joao = Records.instance.findOrCreate(name: 'João Silva', healthNumber: '900000002', birthYear: 1981);
@@ -187,7 +158,126 @@ void loadDemo(Lang l) {
   ), ago(days: 30),
       assessment: l.pick('Melhoria clínica. Ecocardiograma: FEVE 40%.', 'Clinically better. Echocardiogram: LVEF 40%.'),
       plan: l.pick('Manter terapêutica. Consulta de cardiologia.', 'Same treatment. Cardiology referral.'));
+
+  // Extra examples already added keep their place, in the new language.
+  for (final e in _extras) {
+    if (_onFile(e.healthNumber)) e.load(k);
+  }
 }
+
+/// Adds [count] made-up patients not on file yet, from a varied list:
+/// emergencies, urgent cases, simple ones, physiotherapy, another pattern
+/// over time. Returns their names; empty when every one is already here.
+List<String> loadMoreExamples(Lang l, {int count = 3}) {
+  final k = _Kit(l);
+  final added = <String>[];
+  for (final e in _extras) {
+    if (added.length == count) break;
+    if (_onFile(e.healthNumber)) continue;
+    e.load(k);
+    added.add(e.name);
+  }
+  return added;
+}
+
+bool _onFile(String healthNumber) => Records.instance.patients.any((p) => p.healthNumber == healthNumber);
+
+/// What every example needs: dates in the past, transcripts as the app
+/// writes them, and reports and pre-visits with ids that say "demo" and the
+/// language, so switching language swaps them.
+class _Kit {
+  _Kit(this.l);
+  final Lang l;
+  final now = DateTime.now();
+
+  DateTime ago({int days = 0, int minutes = 0}) => now.subtract(Duration(days: days, minutes: minutes));
+
+  String get man => l.pick('Sou um homem.', "I'm a man.");
+  String get woman => l.pick('Sou uma mulher.', "I'm a woman.");
+
+  /// A pre-visit transcript as the app would have written it.
+  String intake(String sex, int age, List<String> lines) => [
+        '${l.pick('Médico', 'Doctor')}: ${l.pick('Olá. Antes de começarmos: é homem ou mulher?', 'Hello. Before we start: are you a man or a woman?')}',
+        '${l.pick('Doente', 'Patient')}: $sex',
+        '${l.pick('Médico', 'Doctor')}: ${l.pick('Que idade tem?', 'How old are you?')}',
+        '${l.pick('Doente', 'Patient')}: ${l.pick('Tenho $age anos.', "I'm $age years old.")}',
+        '${l.pick('Médico', 'Doctor')}: ${l.pick('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.', 'Thank you. What brings you in today? Tell me in your own words.')}',
+        ...lines,
+      ].join('\n');
+
+  ClinicalReport report(String id, Patient p, ReportKind kind, String transcript, DateTime at,
+      {String assessment = '', String plan = ''}) {
+    final s = Session(lang: l, rulesOnly: true)..load(transcript);
+    final r = ClinicalReport.fromSession(s, id: 'demo-$id-${l.name}', patientId: p.id, kind: kind, at: at, assessment: assessment, plan: plan);
+    s.dispose();
+    Records.instance.saveReport(r);
+    return r;
+  }
+
+  void waiting(String id, Patient p, String transcript, DateTime at) {
+    final reportId = 'demo-$id-${l.name}';
+    if (Inbox.instance.items.any((i) => i.reportId == reportId)) return;
+    final s = Session(lang: l, rulesOnly: true)..load(transcript);
+    Records.instance.saveReport(ClinicalReport.fromSession(s, id: reportId, patientId: p.id, kind: ReportKind.preVisit, at: at));
+    Inbox.instance.add(SentIntake(s, at, patient: p, reportId: reportId));
+  }
+
+  /// A patient whose only record is a pre-visit waiting now.
+  void simple(String id, String name, String number, int born, {required bool female, required int minutesAgo, required String pt, required String en}) {
+    final p = Records.instance.findOrCreate(name: name, healthNumber: number, birthYear: born);
+    waiting(id, p, intake(female ? woman : man, now.year - born, [l.pick('Doente: $pt', 'Patient: $en')]), ago(minutes: minutesAgo));
+  }
+}
+
+class _Extra {
+  const _Extra(this.name, this.healthNumber, this.load);
+  final String name, healthNumber;
+  final void Function(_Kit k) load;
+}
+
+/// In the order "Fill with examples" adds them, three at a time.
+final _extras = <_Extra>[
+  _Extra('Tiago Neves', '900000011', (k) => k.simple('tiago', 'Tiago Neves', '900000011', 1970, female: false, minutesAgo: 6,
+      pt: 'Tenho um aperto no peito quando subo escadas. Passa quando paro.',
+      en: 'I get chest tightness when I climb the stairs. It goes away when I stop.')),
+  _Extra('Beatriz Sousa', '900000014', (k) => k.simple('beatriz', 'Beatriz Sousa', '900000014', 1999, female: true, minutesAgo: 22,
+      pt: 'Arde quando urino e tenho urinado muitas vezes desde ontem.',
+      en: "It burns when I pee and I've been peeing a lot since yesterday.")),
+  _Extra('Carla Mota', '900000017', (k) {
+    final l = k.l;
+    final p = Records.instance.findOrCreate(name: 'Carla Mota', healthNumber: '900000017', birthYear: 1980);
+    k.report('carla-1', p, ReportKind.consultation, l.pick(
+      'Médico: O que a traz cá?\nDoente: Sinto o coração acelerado e ando ansiosa.',
+      "Doctor: What brings you in?\nPatient: My heart races and I've been anxious.",
+    ), k.ago(days: 200),
+        assessment: l.pick('ECG normal. Provável ansiedade.', 'Normal ECG. Probably anxiety.'),
+        plan: l.pick('Técnicas de relaxamento.', 'Relaxation techniques.'));
+    k.report('carla-2', p, ReportKind.consultation, l.pick(
+      'Médico: Como tem passado?\nDoente: Voltei a sentir o coração acelerado.',
+      'Doctor: How have you been?\nPatient: My heart is racing again.',
+    ), k.ago(days: 90),
+        assessment: l.pick('ECG normal.', 'Normal ECG.'),
+        plan: l.pick('Reavaliar se persistir.', 'Review if it persists.'));
+    k.waiting('carla-3', p, k.intake(k.woman, 46, [
+      l.pick('Doente: Continuo com o coração acelerado, às vezes com tonturas.', 'Patient: My heart still races, sometimes with dizziness.'),
+    ]), k.ago(minutes: 30));
+  }),
+  _Extra('Ricardo Faria', '900000018', (k) => k.simple('ricardo', 'Ricardo Faria', '900000018', 1973, female: false, minutesAgo: 15,
+      pt: 'Tenho dor nas costas há um mês, perdi peso e já tive um cancro.',
+      en: "I've had back pain for a month, I've lost weight and I've had cancer before.")),
+  _Extra('Diogo Marques', '900000013', (k) => k.simple('diogo', 'Diogo Marques', '900000013', 2006, female: false, minutesAgo: 40,
+      pt: 'Tenho dor de garganta, tosse e febre de 38 desde ontem.',
+      en: "I've had a sore throat, a cough and a fever of 38 degrees since yesterday.")),
+  _Extra('Luísa Pinto', '900000015', (k) => k.simple('luisa', 'Luísa Pinto', '900000015', 1961, female: true, minutesAgo: 50,
+      pt: 'Doem-me os joelhos há meses, sobretudo ao fim do dia.',
+      en: 'My knees ache, and have for months, mostly by the end of the day.')),
+  _Extra('Helena Rocha', '900000012', (k) => k.simple('helena', 'Helena Rocha', '900000012', 1954, female: true, minutesAgo: 8,
+      pt: 'Tenho falta de ar quando me deito e as pernas inchadas.',
+      en: "I get short of breath lying down and my legs are swollen.")),
+  _Extra('Miguel Teixeira', '900000016', (k) => k.simple('miguel', 'Miguel Teixeira', '900000016', 1988, female: false, minutesAgo: 35,
+      pt: 'Tenho dor no pescoço há duas semanas, de estar ao computador.',
+      en: "I've had neck pain for two weeks, from working at the computer.")),
+];
 
 /// Whether this browser holds the demo examples, in any language.
 bool demoLoaded() => Records.instance.patients.any((p) => Records.instance.reportsFor(p.id).any((r) => r.id.startsWith('demo-')));

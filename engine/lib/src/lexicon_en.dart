@@ -26,7 +26,7 @@ const englishPhrases = <String, List<String>>{
   'heartburn': [r'heartburn', r'acid (reflux|taste)', r'reflux', r'burning (in|behind) (my |the )?(chest|stomach)', r'sour taste'],
   'palpitations': [
     r'palpitation\w*', r'heart (is |was )?(racing|pounding|fluttering|skipping|beating (really |very )?(fast|hard))',
-    r'(racing|pounding) heart',
+    r'(racing|pounding) heart', r'heart (still |keeps |often |sometimes )?(races|pounds|flutters|skips)',
   ],
   'syncope': [r'\bfaint(ed|ing)?\b', r'passed out', r'blacked out', r'lost consciousness', r'\bcollapsed'],
   'dizziness': [r'dizz\w*', r'light-?headed\w*', r'vertigo', r'(room|everything) (is )?spinning'],

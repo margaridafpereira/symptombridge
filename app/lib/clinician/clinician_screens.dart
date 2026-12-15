@@ -166,19 +166,29 @@ class ClinicianHome extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  // First tap: the demo's own patients. Every tap after: three new
+                  // ones, different each time, until the list runs out.
                   OutlinedButton.icon(
                     icon: const Icon(Icons.science_outlined),
-                    label: Text(context.tr('Preencher com exemplos (demonstração)', 'Fill in with examples (demo)')),
+                    label: Text(demoLoaded()
+                        ? context.tr('Mais exemplos (demonstração)', 'More examples (demo)')
+                        : context.tr('Preencher com exemplos (demonstração)', 'Fill in with examples (demo)')),
                     onPressed: () {
-                      loadDemo(context.lang);
+                      final l = context.lang;
+                      final String message;
+                      if (!demoLoaded()) {
+                        loadDemo(l);
+                        message = l.pick('Doentes fictícios carregados: pré-consultas à espera (uma emergente) e histórico para consultar.',
+                            'Made-up patients loaded: pre-visits waiting (one an emergency) and history to browse.');
+                      } else {
+                        final added = loadMoreExamples(l);
+                        message = added.isEmpty
+                            ? l.pick('Já estão aqui todos os exemplos.', 'Every example is already here.')
+                            : l.pick('Novos doentes: ${added.join(', ')}.', 'New patients: ${added.join(', ')}.');
+                      }
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(
-                          content: Text(context.tr(
-                            'Quatro doentes fictícios: três pré-consultas à espera (uma emergente) e histórico para consultar.',
-                            'Four made-up patients: three pre-visits waiting (one an emergency) and history to browse.',
-                          )),
-                        ));
+                        ..showSnackBar(SnackBar(content: Text(message)));
                     },
                   ),
                   const SizedBox(height: 24),

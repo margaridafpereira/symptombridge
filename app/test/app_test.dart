@@ -416,6 +416,26 @@ void main() {
     expect(withPattern.toSet(), {'Inês Ferreira', 'João Silva', 'Sara Lopes'}, reason: 'only the patients whose story calls for it');
   });
 
+  test('more examples: three new patients each time, every one with something found, until the list runs out', () {
+    loadDemo(Lang.pt);
+    final before = Records.instance.patients.length;
+    final first = loadMoreExamples(Lang.pt);
+    final second = loadMoreExamples(Lang.pt);
+    expect(first.length, 3);
+    expect(second.toSet().intersection(first.toSet()), isEmpty, reason: 'different each time');
+    final third = loadMoreExamples(Lang.pt);
+    expect(loadMoreExamples(Lang.pt), isEmpty, reason: 'eight extras, then none left');
+    expect(Records.instance.patients.length, before + first.length + second.length + third.length);
+    for (final l in Lang.values) {
+      loadDemo(l);
+      for (final p in Records.instance.patients) {
+        expect(Records.instance.reportsFor(p.id).any((r) => r.complaints.isNotEmpty), isTrue, reason: '${p.name} (${l.name}): nothing recognised');
+      }
+    }
+    final carla = Records.instance.patients.firstWhere((p) => p.name == 'Carla Mota');
+    expect(Records.instance.patternFor(carla.id), isNotNull, reason: 'palpitations in three visits');
+  });
+
   testWidgets('the patient screen shows the timeline and the pattern', (tester) async {
     loadDemo(Lang.pt);
     final ines = Records.instance.patients.firstWhere((p) => p.name == 'Inês Ferreira');
