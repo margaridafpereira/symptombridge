@@ -10,6 +10,10 @@ import 'theme.dart';
 void main() {
   // ?demo opens the clinician area with made-up patients already there.
   if (Uri.base.queryParameters.containsKey('demo')) loadDemo(appLang.value);
+  // The examples follow the PT | EN switch, so an English demo reads in English.
+  appLang.addListener(() {
+    if (demoLoaded()) loadDemo(appLang.value);
+  });
   runApp(const SymptomBridgeApp());
 }
 

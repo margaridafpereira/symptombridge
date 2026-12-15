@@ -53,7 +53,10 @@ class Visit {
 /// months. The slow diagnoses (autoimmune, neurological, the "invisible"
 /// ones) look like this: no single visit is alarming, the story is.
 class PatternAlert {
-  const PatternAlert({required this.visits, required this.months, required this.systems, required this.recurring});
+  const PatternAlert({required this.visits, required this.months, required this.systems, required this.recurring, required this.crossing});
+
+  /// The complaints crossed [minSystems] body systems over enough visits.
+  final bool crossing;
 
   /// Visits in the window, and the months between the first and the last.
   final int visits;
@@ -68,7 +71,7 @@ class PatternAlert {
   String text(Lang l) {
     final parts = <String>[
       l.pick('$visits consultas em $months ${months == 1 ? 'mês' : 'meses'}', '$visits visits in $months month${months == 1 ? '' : 's'}'),
-      if (systems.length >= minSystems)
+      if (crossing)
         l.pick('queixas em ${systems.length} sistemas (${systems.map((s) => s.label(l).toLowerCase()).join(', ')})',
             'complaints in ${systems.length} body systems (${systems.map((s) => s.label(l).toLowerCase()).join(', ')})'),
       if (recurring.isNotEmpty)
@@ -83,13 +86,17 @@ class PatternAlert {
 }
 
 const minVisits = 3;
+
+/// Crossing systems needs more visits than repeating one complaint: a cold, a
+/// sore back and a urine infection in a year is ordinary.
+const minVisitsForSystems = 4;
 const minSystems = 3;
 const recurringVisits = 3;
 
 /// A deliberately simple rule, easy to audit: at least [minVisits] visits in
 /// the last [windowMonths] months, and either the same complaint in
-/// [recurringVisits] of them or complaints across [minSystems] body
-/// systems. It points the clinician at the whole story; it diagnoses nothing.
+/// [recurringVisits] of them or, over [minVisitsForSystems] visits,
+/// complaints across [minSystems] body systems. It points the clinician at the whole story; it diagnoses nothing.
 PatternAlert? longitudinalPattern(List<Visit> visits, {DateTime? now, int windowMonths = 18}) {
   final today = now ?? DateTime.now();
   final since = DateTime(today.year, today.month - windowMonths, today.day);
@@ -110,7 +117,8 @@ PatternAlert? longitudinalPattern(List<Visit> visits, {DateTime? now, int window
   final recurring = (counts.entries.where((e) => e.value >= recurringVisits).toList()..sort((a, b) => b.value.compareTo(a.value)))
       .map((e) => conceptsById[e.key]!)
       .toList();
-  if (recurring.isEmpty && systemVisits.length < minSystems) return null;
+  final crossing = recent.length >= minVisitsForSystems && systemVisits.length >= minSystems;
+  if (recurring.isEmpty && !crossing) return null;
 
   final first = recent.first.at, last = recent.last.at;
   final months = (last.year - first.year) * 12 + last.month - first.month;
@@ -119,5 +127,6 @@ PatternAlert? longitudinalPattern(List<Visit> visits, {DateTime? now, int window
     months: months < 1 ? 1 : months,
     systems: (systemVisits.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => e.key).toList(),
     recurring: recurring,
+    crossing: crossing,
   );
 }

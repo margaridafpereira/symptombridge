@@ -405,6 +405,17 @@ void main() {
     expect(Records.instance.patternFor(carlos.id), isNull, reason: 'two visits for one problem is not a pattern');
   });
 
+  test('demo: loading it in another language replaces the examples instead of doubling them', () {
+    loadDemo(Lang.pt);
+    loadDemo(Lang.en);
+    final maria = Records.instance.patients.firstWhere((p) => p.name == 'Maria Santos');
+    expect(Records.instance.reportsFor(maria.id).length, 2, reason: 'one past visit and one pre-visit, in English only');
+    expect(Records.instance.reportsFor(maria.id).every((r) => r.lang == Lang.en), isTrue);
+    expect(Inbox.instance.items.length, 5);
+    final withPattern = [for (final p in Records.instance.patients) if (Records.instance.patternFor(p.id) != null) p.name];
+    expect(withPattern, ['Inês Ferreira'], reason: 'only the patient whose story calls for it');
+  });
+
   testWidgets('the patient screen shows the timeline and the pattern', (tester) async {
     loadDemo(Lang.pt);
     final ines = Records.instance.patients.firstWhere((p) => p.name == 'Inês Ferreira');

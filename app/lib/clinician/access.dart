@@ -129,6 +129,18 @@ class Inbox extends ChangeNotifier {
   }
 
   /// Archives it: it leaves the inbox; the pre-visit stays in the patient's history.
+  /// Drops the pre-visits that match (the demo switching language).
+  void removeWhere(bool Function(SentIntake i) test) {
+    _load();
+    final gone = _items.where(test).toList();
+    if (gone.isEmpty) return;
+    for (final i in gone) {
+      _items.remove(i);
+      i.session.dispose();
+    }
+    _save();
+  }
+
   void remove(SentIntake i) {
     _load();
     _items.remove(i);

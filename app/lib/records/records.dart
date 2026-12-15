@@ -412,6 +412,15 @@ class Records extends ChangeNotifier {
     _save();
   }
 
+  /// Drops the reports that match, keeping the patients (the demo switching
+  /// language swaps its own reports and nothing else).
+  void removeReports(bool Function(ClinicalReport r) test) {
+    _load();
+    final before = _reports.length;
+    _reports.removeWhere(test);
+    if (_reports.length != before) _save();
+  }
+
   void deletePatient(String id) {
     _load();
     _patients.remove(id);

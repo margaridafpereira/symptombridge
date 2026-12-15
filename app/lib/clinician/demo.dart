@@ -10,6 +10,11 @@ import 'access.dart';
 /// ones waiting meet the language model when the clinician opens them; past
 /// visits are snapshots taken with the rules. Loading spends no quota.
 void loadDemo(Lang l) {
+  // One language at a time: the other language's examples make way, so a
+  // patient doesn't end up with every visit twice.
+  bool otherLanguage(String? id) => id != null && id.startsWith('demo-') && !id.endsWith('-${l.name}');
+  Records.instance.removeReports((r) => otherLanguage(r.id));
+  Inbox.instance.removeWhere((i) => otherLanguage(i.reportId));
   final now = DateTime.now();
   DateTime ago({int days = 0, int minutes = 0}) => now.subtract(Duration(days: days, minutes: minutes));
 
@@ -152,3 +157,6 @@ void loadDemo(Lang l) {
       assessment: l.pick('Melhoria clínica. Ecocardiograma: FEVE 40%.', 'Clinically better. Echocardiogram: LVEF 40%.'),
       plan: l.pick('Manter terapêutica. Consulta de cardiologia.', 'Same treatment. Cardiology referral.'));
 }
+
+/// Whether this browser holds the demo examples, in any language.
+bool demoLoaded() => Records.instance.patients.any((p) => Records.instance.reportsFor(p.id).any((r) => r.id.startsWith('demo-')));

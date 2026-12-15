@@ -32,6 +32,10 @@ void main() {
         reason: 'only one visit in the last 18 months');
   });
 
+  test('three systems in only three visits is ordinary life, not a pattern', () {
+    expect(longitudinalPattern([v(9, {'cough'}), v(5, {'low_back_pain'}), v(1, {'dysuria'})], now: now), isNull);
+  });
+
   test('modifiers and history do not count as complaints', () {
     expect(longitudinalPattern([v(6, {'cancer_history'}), v(3, {'cancer_history'}), v(1, {'cancer_history'})], now: now), isNull);
   });
