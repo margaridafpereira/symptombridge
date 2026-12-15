@@ -2,7 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:symptom_engine/symptom_engine.dart' show Lang;
+import 'package:symptom_engine/symptom_engine.dart' show Lang, Sex;
+import 'package:symptombridge/intake_questions.dart';
 import 'package:symptombridge/clinician/access.dart';
 import 'package:symptombridge/clinician/demo.dart';
 import 'package:symptombridge/lang.dart';
@@ -81,7 +82,8 @@ void main() {
     await phone(tester, const IntakeScreen());
     expect(find.text('Olá. Antes de começarmos: é homem ou mulher?'), findsOneWidget);
     await introduce(tester);
-    expect(find.text('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.'), findsOneWidget);
+    expect(find.text('Obrigado. O que a traz cá hoje? Conte-me com as suas palavras.'), findsOneWidget,
+        reason: 'worded for a woman');
     await tester.enterText(find.byType(TextField), 'Tenho um aperto no peito.');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pump();
@@ -252,6 +254,35 @@ void main() {
     await tester.pump();
     expect(find.text('Enviar ao médico'), findsNothing, reason: 'it keeps asking');
     expect(find.text('Tem vomitado?'), findsOneWidget, reason: 'now a belly pain: its safety questions');
+  });
+
+  testWidgets('pre-visit demo: a made-up patient answers by herself, and her details fill the dialog', (tester) async {
+    await phone(tester, const IntakeScreen());
+    await tester.tap(find.textContaining('Demonstração: ver um doente fictício'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dor de barriga'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 20 && find.text('Enviar ao médico').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('Obrigado. O médico vai ver as suas respostas antes de a chamar.'), findsOneWidget);
+    await tester.tap(find.text('Enviar ao médico'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Rita Costa'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+
+    final rita = Records.instance.patients.single;
+    expect(rita.healthNumber, '900000003');
+    final said = Records.instance.reportsFor(rita.id).single.transcript;
+    expect(said, contains('Começou à volta do umbigo'));
+    expect(said, contains('Pode estar grávida?'), reason: 'a woman of 29');
+  });
+
+  test('pre-visit: the complaint question agrees with the patient, and is neutral if they did not say', () {
+    expect(complaintQuestion(Lang.pt, sex: Sex.male), contains('O que o traz'));
+    expect(complaintQuestion(Lang.pt, sex: Sex.female), contains('O que a traz'));
+    expect(complaintQuestion(Lang.pt), isNot(matches(RegExp(r'\b[oa] traz'))));
   });
 
   test('demo: made-up patients with history and three pre-visits waiting, loaded once', () {

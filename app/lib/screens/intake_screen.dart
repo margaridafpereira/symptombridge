@@ -31,10 +31,14 @@ const _general = ['fever', 'vomiting', 'dyspnea', 'chest_pain', 'dizziness'];
 /// "Dói", "dor", "hurts": a pain the engine may not have placed yet.
 final _painWords = RegExp(r'\b(dor|dores|doi|dói|doem|doer|pain|hurts?|ache|sore)\b', caseSensitive: false);
 
+/// What a question is for: the demo patient answers by it.
+enum _Kind { sex, age, complaint, clarify, duration, severity, concept }
+
 /// The question the app asks next and whether yes/no buttons fit it.
 class _Question {
-  const _Question(this.text, {this.concept, this.yesNo = true, this.choices, this.age = false});
+  const _Question(this.text, this.kind, {this.concept, this.yesNo = true, this.choices});
   final String text;
+  final _Kind kind;
   final String? concept;
   final bool yesNo;
 
@@ -42,14 +46,81 @@ class _Question {
   final List<(String, String)>? choices;
 
   /// A bare number answers it ("26").
-  final bool age;
+  bool get age => kind == _Kind.age;
 }
 
-/// Who the patient is comes first, so the questions after fit them.
-_Question _sex(Lang l) => _Question(sexQuestion(l), yesNo: false, choices: sexChoices(l));
+/// Who the patient is comes first, so the questions after fit them. The
+/// complaint question is worded once the patient's sex is known.
+_Question _sex(Lang l) => _Question(sexQuestion(l), _Kind.sex, yesNo: false, choices: sexChoices(l));
 List<_Question> _afterSex(Lang l) => [
-      _Question(ageQuestion(l), yesNo: false, age: true),
-      _Question(complaintQuestion(l), yesNo: false),
+      _Question(ageQuestion(l), _Kind.age, yesNo: false),
+      const _Question('', _Kind.complaint, yesNo: false),
+    ];
+
+/// A made-up patient who answers the pre-visit by themselves, to show it.
+class _DemoPatient {
+  const _DemoPatient({
+    required this.title,
+    required this.name,
+    required this.healthNumber,
+    required this.birthYear,
+    required this.sex,
+    required this.complaint,
+    required this.duration,
+    required this.severity,
+    this.answers = const {},
+  });
+  final String title, name, healthNumber;
+  final int birthYear;
+
+  /// The index in [sexChoices].
+  final int sex;
+  final String complaint, duration, severity;
+
+  /// For a concept's yes/no question; anything else gets "Não.".
+  final Map<String, String> answers;
+
+  int get age => DateTime.now().year - birthYear;
+}
+
+List<_DemoPatient> _demoPatients(Lang l) => [
+      _DemoPatient(
+        title: l.pick('Dor no peito (emergência)', 'Chest pain (emergency)'),
+        name: 'Maria Santos', healthNumber: '900000001', birthYear: 1958, sex: 1,
+        complaint: l.pick('Tenho um aperto no peito que vai para o braço esquerdo.', 'I have a tightness in my chest that goes down my left arm.'),
+        duration: l.pick('Há meia hora.', 'Half an hour ago.'),
+        severity: '8',
+        answers: {
+          'radiation_arm_jaw': l.pick('Sim, para o braço esquerdo.', 'Yes, to my left arm.'),
+          'sweating': l.pick('Sim, suores frios.', 'Yes, cold sweats.'),
+          'exertional': l.pick('Sim, piora quando subo escadas.', 'Yes, it gets worse on the stairs.'),
+          'dyspnea': l.pick('Um pouco.', 'A little.'),
+        },
+      ),
+      _DemoPatient(
+        title: l.pick('Dor de barriga', 'Stomach pain'),
+        name: 'Rita Costa', healthNumber: '900000003', birthYear: 1997, sex: 1,
+        complaint: l.pick('Dói-me a barriga desde ontem. Começou à volta do umbigo e agora está em baixo, do lado direito.',
+            'My stomach has hurt since yesterday. It started around my belly button and now it is low down on the right.'),
+        duration: l.pick('Desde ontem à tarde.', 'Since yesterday afternoon.'),
+        severity: '7',
+        answers: {
+          'vomiting': l.pick('Sim, vomitei duas vezes.', 'Yes, I threw up twice.'),
+          'fever': l.pick('Um bocadinho, 37,9.', 'A little, 37.9 degrees.'),
+          'nausea': l.pick('Sim.', 'Yes.'),
+          'anorexia': l.pick('Sim, não me apetece comer.', "Yes, I don't feel like eating."),
+        },
+      ),
+      _DemoPatient(
+        title: l.pick('Dor de cabeça', 'Headache'),
+        name: 'João Silva', healthNumber: '900000002', birthYear: 1981, sex: 0,
+        complaint: l.pick('Tenho dor de cabeça outra vez, dos dois lados, como da outra vez.', 'I have a headache again, on both sides, like last time.'),
+        duration: l.pick('Há três dias.', 'Three days ago.'),
+        severity: '5',
+        answers: {
+          'sudden_onset': l.pick('Não, foi aos poucos.', 'No, it came on gradually.'),
+        },
+      ),
     ];
 const _maxQuestions = 8;
 
@@ -123,13 +194,16 @@ class _IntakeScreenState extends State<IntakeScreen> {
     _next();
   }
 
+  Sex? get _sexStated => _session.assessment.extraction.sex;
+
   void _next() {
     final intro = _intro.isNotEmpty;
-    final q = intro
+    var q = intro
         ? _intro.removeAt(0)
         : _count >= _maxQuestions
             ? null
             : _choose(_session.assessment.extraction, _session.assessment.hypotheses);
+    if (q?.kind == _Kind.complaint) q = _Question(complaintQuestion(_session.lang, sex: _sexStated), _Kind.complaint, yesNo: false);
     setState(() {
       _current = q;
       if (q != null) {
@@ -138,7 +212,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
         _session.add(Speaker.clinician, q.text);
       }
     });
-    _say(q?.text ?? thanksMessage(_session.lang)).then((_) {
+    _say(q?.text ?? thanksMessage(_session.lang, sex: _sexStated)).then((_) {
       if (mounted && q != null && _byVoice && !_listening && _speech.supported) _startListening();
     });
   }
@@ -220,8 +294,57 @@ class _IntakeScreenState extends State<IntakeScreen> {
       if (_emergency) 'tell_patient': emergencyMessage(l),
       'next_question': q?.text,
       'finished': q == null,
-      if (q == null) 'closing': thanksMessage(l),
+      if (q == null) 'closing': thanksMessage(l, sex: _sexStated),
     });
+  }
+
+  /// The demo patient being played, if any.
+  _DemoPatient? _demo;
+
+  /// A made-up patient answers every question by themselves, a little
+  /// apart, so whoever watches can follow. Their details fill the "who are
+  /// you" dialog at the end.
+  Future<void> _playDemo(_DemoPatient d) async {
+    final l = _session.lang;
+    setState(() => _demo = d);
+    while (mounted && _demo == d && _current != null) {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      final q = _current;
+      if (!mounted || _demo != d || q == null) return;
+      _answer(switch (q.kind) {
+        _Kind.sex => sexChoices(l)[d.sex].$2,
+        _Kind.age => '${d.age}',
+        _Kind.complaint || _Kind.clarify => d.complaint,
+        _Kind.duration => d.duration,
+        _Kind.severity => d.severity,
+        _Kind.concept => d.answers[q.concept] ?? l.pick('Não.', 'No.'),
+      });
+    }
+  }
+
+  Future<void> _chooseDemo() async {
+    final l = _session.lang;
+    final d = await showModalBottomSheet<_DemoPatient>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+            child: Text(l.pick('Demonstração: um doente fictício responde sozinho', 'Demo: a made-up patient answers by themselves'),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          for (final p in _demoPatients(l))
+            ListTile(
+              leading: const Icon(Icons.person_outline, color: C.primary),
+              title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('${p.name} · ${l.pick('${p.age} anos', '${p.age} years')}'),
+              onTap: () => Navigator.pop(context, p),
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (d != null && mounted) _playDemo(d);
   }
 
   void _toast(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -233,33 +356,33 @@ class _IntakeScreenState extends State<IntakeScreen> {
     for (final MapEntry(key: complaint, value: checks) in _screening.entries) {
       if (!e.has(complaint)) continue;
       for (final id in checks) {
-        if (open(id)) return _Question(conceptsById[id]!.ask(l)!, concept: id);
+        if (open(id)) return _Question(conceptsById[id]!.ask(l)!, _Kind.concept, concept: id);
       }
     }
     // Nothing recognised yet: ask once for more, in the patient's words.
     if (!_askedClarify && e.present.isEmpty) {
       _askedClarify = true;
-      return _Question(clarifyQuestion(l), yesNo: false);
+      return _Question(clarifyQuestion(l), _Kind.clarify, yesNo: false);
     }
     if (!_askedDuration && e.durations.isEmpty) {
       _askedDuration = true;
-      return _Question(durationQuestion(l), yesNo: false);
+      return _Question(durationQuestion(l), _Kind.duration, yesNo: false);
     }
     final said = _session.turns.where((t) => t.speaker == Speaker.patient).map((t) => t.text).join(' ');
     final pain = e.has('chest_pain') || e.has('headache') || e.has('abdominal_pain') || e.has('flank_pain') || _painWords.hasMatch(said);
     if (!_askedSeverity && pain && e.severity == null) {
       _askedSeverity = true;
-      return _Question(severityQuestion(l), yesNo: false);
+      return _Question(severityQuestion(l), _Kind.severity, yesNo: false);
     }
     for (final h in hypotheses.take(3)) {
       for (final c in h.askNext) {
-        if (open(c.id)) return _Question(c.ask(l)!, concept: c.id);
+        if (open(c.id)) return _Question(c.ask(l)!, _Kind.concept, concept: c.id);
       }
     }
     // Still little to go on: the general questions, so the clinician gets
     // more than one line.
     for (final id in _general) {
-      if (open(id)) return _Question(conceptsById[id]!.ask(l)!, concept: id);
+      if (open(id)) return _Question(conceptsById[id]!.ask(l)!, _Kind.concept, concept: id);
     }
     return null;
   }
@@ -307,7 +430,13 @@ class _IntakeScreenState extends State<IntakeScreen> {
     _speech.stop();
     _voice.stopSpeaking();
     if (_agentOn) _voice.stopAgent();
-    final patient = await askPatient(context, lang: _session.lang);
+    final d = _demo;
+    _demo = null;
+    final patient = await askPatient(context,
+        lang: _session.lang,
+        initial: d == null
+            ? null
+            : Patient(id: '', name: d.name, healthNumber: d.healthNumber, birthYear: d.birthYear, createdAt: DateTime.now()));
     if (patient == null || !mounted) return;
     final report = ClinicalReport.fromSession(_session, patientId: patient.id, kind: ReportKind.preVisit);
     Records.instance.saveReport(report);
@@ -355,7 +484,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
                           ? _AgentBar(lang: l, onStop: () => _voice.stopAgent())
                           : q == null
                           ? Column(children: [
-                              Text(thanksMessage(l), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
+                              Text(thanksMessage(l, sex: _sexStated), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
                               const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
@@ -401,7 +530,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
                                     onSubmitted: _answer,
                                     decoration: InputDecoration(
                                       hintText: q.age
-                                          ? l.pick('Escreva a idade, por exemplo 45', 'Type your age, for example 45')
+                                          ? l.pick('Escreva a idade', 'Type your age')
                                           : q.yesNo || q.choices != null
                                               ? l.pick('Ou responda por palavras…', 'Or answer in your own words…')
                                               : l.pick('Escreva ou fale…', 'Type or speak…'),
@@ -433,6 +562,14 @@ class _IntakeScreenState extends State<IntakeScreen> {
                                     label: Text(l.pick('Prefiro conversar por voz com o assistente', "I'd rather talk to the voice assistant")),
                                     onPressed: _startAgent,
                                   ),
+                                ),
+                              ],
+                              if (_demo == null && !_session.turns.any((t) => t.speaker == Speaker.patient)) ...[
+                                const SizedBox(height: 6),
+                                TextButton.icon(
+                                  icon: const Icon(Icons.science_outlined, size: 18),
+                                  label: Text(l.pick('Demonstração: ver um doente fictício a responder', 'Demo: watch a made-up patient answer')),
+                                  onPressed: _chooseDemo,
                                 ),
                               ],
                               const SizedBox(height: 8),

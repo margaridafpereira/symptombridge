@@ -12,9 +12,16 @@ String sexQuestion(Lang l) => l.pick('Olá. Antes de começarmos: é homem ou mu
 
 String ageQuestion(Lang l) => l.pick('Que idade tem?', 'How old are you?');
 
-/// The opening question once the patient has said who they are.
-String complaintQuestion(Lang l) =>
-    l.pick('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.', 'Thank you. What brings you in today? Tell me in your own words.');
+/// The opening question once the patient has said who they are. Portuguese
+/// agrees with the patient ("o traz" / "a traz"), and stays neutral when they
+/// didn't say.
+String complaintQuestion(Lang l, {Sex? sex}) => l.pick(
+    switch (sex) {
+      Sex.male => 'Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.',
+      Sex.female => 'Obrigado. O que a traz cá hoje? Conte-me com as suas palavras.',
+      null => 'Obrigado. Qual é o motivo da sua vinda hoje? Conte-me com as suas palavras.',
+    },
+    'Thank you. What brings you in today? Tell me in your own words.');
 
 /// When the complaint said nothing the engine recognises ("dor do lado direito").
 String clarifyQuestion(Lang l) => l.pick(
@@ -43,20 +50,24 @@ String severityQuestion(Lang l) => l.pick('De 0 a 10, quanto lhe dói?', 'From 0
 String emergencyMessage(Lang l) => l.pick('Por favor, avise já um profissional de saúde. Se estiver em casa, ligue 112.',
     'Please tell a healthcare professional now. If you are at home, call 112.');
 
-String thanksMessage(Lang l) =>
-    l.pick('Obrigado. O médico vai ver as suas respostas antes de o chamar.', 'Thank you. The doctor will read your answers before calling you in.');
+String thanksMessage(Lang l, {Sex? sex}) => l.pick(
+    switch (sex) {
+      Sex.male => 'Obrigado. O médico vai ver as suas respostas antes de o chamar.',
+      Sex.female => 'Obrigado. O médico vai ver as suas respostas antes de a chamar.',
+      null => 'Obrigado. O médico vai ver as suas respostas antes de chamar por si.',
+    },
+    'Thank you. The doctor will read your answers before calling you in.');
 
 /// What the Worker may turn into speech, per language.
 List<String> spokenTexts(Lang l) => {
       openingQuestion(l),
       sexQuestion(l),
       ageQuestion(l),
-      complaintQuestion(l),
+      for (final s in [...Sex.values, null]) ...[complaintQuestion(l, sex: s), thanksMessage(l, sex: s)],
       clarifyQuestion(l),
       durationQuestion(l),
       severityQuestion(l),
       emergencyMessage(l),
-      thanksMessage(l),
       for (final c in concepts) ?c.ask(l),
     }.toList()
       ..sort();
