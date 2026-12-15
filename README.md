@@ -10,6 +10,8 @@ SymptomBridge captures the patient's story, before the visit or by listening dur
 
 ![SymptomBridge in seven steps: the pre-visit, the clinician's inbox and panel, the pattern over time, the timeline and the report](docs/demo.gif)
 
+▶ **[Watch the full walkthrough](docs/walkthrough.gif)** (about a minute): a pre-visit typed in, sent to the doctor, the visit going on, the report and the timeline.
+
 ## Before, during and across visits
 
 **Before the visit.** At home or in the waiting room, the patient answers a short interview by voice or text. Safety questions come first, and the patient never sees a diagnosis: if something is urgent, they're told what to do, never why. The clinician receives it ahead of time, with the most urgent cases at the top.
