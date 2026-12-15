@@ -6,7 +6,9 @@ import 'package:symptom_engine/symptom_engine.dart' show Lang;
 import 'package:symptombridge/clinician/access.dart';
 import 'package:symptombridge/lang.dart';
 import 'package:symptombridge/main.dart';
+import 'package:symptombridge/records/files_stub.dart' as files;
 import 'package:symptombridge/records/records.dart';
+import 'package:symptombridge/records/records_screens.dart';
 import 'package:symptombridge/screens/consult_screen.dart';
 import 'package:symptombridge/screens/intake_screen.dart';
 import 'package:symptombridge/session.dart';
@@ -163,6 +165,63 @@ void main() {
     final r = ClinicalReport.fromSession(session, patientId: a.id, kind: ReportKind.consultation, plan: 'Reavaliar.');
     final back = ClinicalReport.fromJson(jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>);
     expect(back.toText(a), r.toText(a));
+    session.dispose();
+  });
+
+  test('history: an exported file imports into another browser without overwriting what is there', () {
+    final ana = Records.instance.findOrCreate(name: 'Ana Teste', healthNumber: '123456789', birthYear: 1990);
+    final session = Session()..load('Doente: Tenho tosse e febre de 38,5.');
+    final r1 = ClinicalReport.fromSession(session, patientId: ana.id, kind: ReportKind.consultation, plan: 'Reavaliar.');
+    Records.instance.saveReport(r1);
+    final file = Records.instance.exportJson();
+
+    // Another browser: the same patient already on file under another id.
+    Records.instance.reset();
+    final local = Records.instance.findOrCreate(name: 'Ana T.', healthNumber: '123456789');
+    final n = Records.instance.importJson(file);
+    expect(n, (patients: 0, reports: 1), reason: 'matched by health number, so no second Ana');
+    expect(Records.instance.patients.single.id, local.id);
+    expect(Records.instance.reportsFor(local.id).single.plan, 'Reavaliar.');
+
+    expect(Records.instance.importJson(file), (patients: 0, reports: 0), reason: 'importing twice adds nothing');
+    expect(() => Records.instance.importJson('{"hello": 1}'), throwsFormatException);
+    expect(() => Records.instance.importJson('not json'), throwsFormatException);
+    session.dispose();
+  });
+
+  test('report: the printable page escapes what was typed', () {
+    final p = Records.instance.findOrCreate(name: 'Ana <script>');
+    final session = Session()..load('Doente: Tenho tosse.');
+    final r = ClinicalReport.fromSession(session, patientId: p.id, kind: ReportKind.consultation, plan: 'a < b & c');
+    final html = r.toHtml(p);
+    expect(html, contains('Ana &lt;script&gt;'));
+    expect(html, contains('a &lt; b &amp; c'));
+    expect(html, isNot(contains('Ana <script>')));
+    session.dispose();
+  });
+
+  testWidgets('history: a saved report prints, and the patient list exports and imports', (tester) async {
+    final ana = Records.instance.findOrCreate(name: 'Ana Teste', healthNumber: '123456789');
+    final session = Session()..load('Doente: Tenho tosse.');
+    final r = ClinicalReport.fromSession(session, patientId: ana.id, kind: ReportKind.consultation, plan: 'Reavaliar.');
+    Records.instance.saveReport(r);
+
+    await phone(tester, ReportView(reportId: r.id, patientId: ana.id), size: const Size(2400, 1600));
+    await tester.tap(find.byTooltip('Imprimir ou guardar em PDF'));
+    await tester.pump();
+    expect(files.lastPrinted, contains('Reavaliar.'));
+
+    await phone(tester, const PatientsScreen(), size: const Size(2400, 1600));
+    await tester.tap(find.byTooltip('Exportar histórico (JSON)'));
+    await tester.pump();
+    expect(files.lastDownload!.name, startsWith('symptombridge-historico-'));
+
+    Records.instance.reset();
+    files.nextPickedFile = files.lastDownload!.text;
+    await tester.tap(find.byTooltip('Importar histórico (JSON)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Importados 1 doente(s) e 1 registo(s).'), findsOneWidget);
+    expect(find.text('Ana Teste'), findsOneWidget);
     session.dispose();
   });
 

@@ -5,6 +5,7 @@ import 'package:symptom_engine/symptom_engine.dart' show Lang;
 import '../lang.dart';
 import '../session.dart';
 import '../theme.dart';
+import 'files.dart';
 import 'records.dart';
 
 /// Asks who the patient is. The patient fills it in at the end of the
@@ -332,9 +333,61 @@ class PatientsScreen extends StatefulWidget {
 class _PatientsScreenState extends State<PatientsScreen> {
   String _query = '';
 
+  void _export() {
+    final now = DateTime.now();
+    final stamp = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    downloadText('symptombridge-historico-$stamp.json', Records.instance.exportJson());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(context.tr(
+          'Histórico exportado. O ficheiro tem dados de saúde: guarde-o num sítio seguro.',
+          'History exported. The file holds health data: keep it somewhere safe.',
+        )),
+      ));
+  }
+
+  Future<void> _import() async {
+    final l = context.lang;
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      final raw = await pickTextFile();
+      if (raw == null) return;
+      final n = Records.instance.importJson(raw);
+      message = n.patients + n.reports == 0
+          ? l.pick('Nada de novo: tudo o que o ficheiro tem já estava neste browser.',
+              'Nothing new: everything in the file was already in this browser.')
+          : l.pick('Importados ${n.patients} doente(s) e ${n.reports} registo(s).',
+              'Imported ${n.patients} patient(s) and ${n.reports} record(s).');
+    } on FormatException {
+      message = l.pick('Este ficheiro não é um histórico do SymptomBridge.', "This file isn't a SymptomBridge history.");
+    } catch (_) {
+      message = l.pick('Não foi possível ler o ficheiro.', "Couldn't read the file.");
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(context.tr('Doentes', 'Patients')), actions: const [LangButton()]),
+        appBar: AppBar(title: Text(context.tr('Doentes', 'Patients')), actions: [
+          IconButton(
+            tooltip: context.tr('Importar histórico (JSON)', 'Import history (JSON)'),
+            icon: const Icon(Icons.upload_file_outlined),
+            onPressed: _import,
+          ),
+          ListenableBuilder(
+            listenable: Records.instance,
+            builder: (context, _) => IconButton(
+              tooltip: context.tr('Exportar histórico (JSON)', 'Export history (JSON)'),
+              icon: const Icon(Icons.download_outlined),
+              onPressed: Records.instance.patients.isEmpty ? null : _export,
+            ),
+          ),
+          const LangButton(),
+        ]),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -534,6 +587,18 @@ class ReportView extends StatelessWidget {
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: r.toText(p)));
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.pick('Relatório copiado.', 'Report copied.'))));
+                },
+              ),
+              IconButton(
+                tooltip: l.pick('Imprimir ou guardar em PDF', 'Print or save as PDF'),
+                icon: const Icon(Icons.print_outlined),
+                onPressed: () {
+                  if (!printHtml(r.toHtml(p))) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(l.pick('O browser bloqueou a janela. Permita pop-ups para este site.',
+                          'The browser blocked the window. Allow pop-ups for this site.')),
+                    ));
+                  }
                 },
               ),
               IconButton(

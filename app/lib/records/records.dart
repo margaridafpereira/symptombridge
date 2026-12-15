@@ -139,9 +139,9 @@ class ClinicalReport {
     );
   }
 
-  ClinicalReport copyWith({String? assessment, String? plan}) => ClinicalReport(
+  ClinicalReport copyWith({String? assessment, String? plan, String? patientId}) => ClinicalReport(
         id: id,
-        patientId: patientId,
+        patientId: patientId ?? this.patientId,
         kind: kind,
         createdAt: createdAt,
         lang: lang,
@@ -183,6 +183,51 @@ class ClinicalReport {
     if (plan.trim().isNotEmpty) b..writeln(l.pick('Plano', 'Plan'))..writeln(plan.trim())..writeln();
     b..writeln(l.pick('Transcrição', 'Transcript'))..writeln(transcript);
     return b.toString().trimRight();
+  }
+
+  /// A printable page; the browser's print dialog also saves it as PDF.
+  String toHtml(Patient p) {
+    final l = lang;
+    const esc = HtmlEscape();
+    String list(String title, Iterable<String> items) => items.isEmpty
+        ? ''
+        : '<h2>${esc.convert(title)}</h2><ul>${items.map((x) => '<li>${esc.convert(x)}</li>').join()}</ul>';
+    String text(String title, String body) =>
+        body.trim().isEmpty ? '' : '<h2>${esc.convert(title)}</h2><p class="pre">${esc.convert(body.trim())}</p>';
+    final who = [
+      if (p.healthNumber != null) '${l.pick('N.º utente', 'Health no.')} ${p.healthNumber}',
+      if (p.birthYear != null) l.pick('${p.ageOn(createdAt)} anos', '${p.ageOn(createdAt)} years'),
+    ].join(' · ');
+    final flags = redFlags
+        .map((f) => '<div class="flag ${f.emergency ? 'emergency' : 'urgent'}"><b>'
+            '${f.emergency ? l.pick('EMERGENTE', 'EMERGENCY') : l.pick('URGENTE', 'URGENT')}</b> '
+            '${esc.convert(f.label)}<br>${esc.convert(f.action)}</div>')
+        .join();
+    final title = '${l.pick('Relatório clínico', 'Clinical report')} · ${p.name} · ${formatDate(createdAt)}';
+    return '''<!doctype html>
+<html lang="${l == Lang.pt ? 'pt-PT' : 'en'}"><head><meta charset="utf-8"><title>${esc.convert(title)}</title>
+<style>
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1a1a1a;max-width:720px;margin:32px auto;padding:0 16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:20px 0 6px;border-bottom:1px solid #ddd;padding-bottom:3px}
+.meta{color:#555}.flag{border:1.5px solid;border-radius:8px;padding:8px 10px;margin:10px 0}
+.emergency{border-color:#b3261e}.emergency b{color:#b3261e}.urgent{border-color:#b26a00}.urgent b{color:#b26a00}
+ul{margin:0;padding-left:20px}.pre{white-space:pre-wrap;margin:0}.small{color:#666;font-size:12px;margin-top:28px}
+@media print{body{margin:0}}
+</style></head><body>
+<h1>${esc.convert(l.pick('Relatório clínico', 'Clinical report'))} · ${esc.convert(kindLabel(l))}</h1>
+<div class="meta">${esc.convert(formatDateTime(createdAt))}</div>
+<h2>${esc.convert(l.pick('Doente', 'Patient'))}</h2><p class="pre">${esc.convert(p.name)}${who.isEmpty ? '' : ' · ${esc.convert(who)}'}</p>
+$flags
+${list(l.pick('Queixas', 'Complaints'), complaints)}
+${list(l.pick('Dados', 'Details'), facts.map((f) => '${f.$1}: ${f.$2}'))}
+${list(l.pick('Nega', 'Denies'), denied)}
+${list(l.pick('Hipóteses sugeridas (apoio à decisão)', 'Suggested hypotheses (decision support)'), hypotheses)}
+${text(l.pick('Avaliação do médico', "Clinician's assessment"), assessment)}
+${text(l.pick('Plano', 'Plan'), plan)}
+${text(l.pick('Transcrição', 'Transcript'), transcript)}
+<p class="small">${esc.convert(l.pick('SymptomBridge, demonstração. Não é um dispositivo médico: as hipóteses são sugestões, o diagnóstico é do médico.', 'SymptomBridge demo. Not a medical device: the hypotheses are suggestions, the diagnosis is the clinician\'s.'))}</p>
+<script>window.addEventListener('load',function(){window.print()})</script>
+</body></html>''';
   }
 
   Map<String, dynamic> toJson() => {
@@ -316,6 +361,64 @@ class Records extends ChangeNotifier {
     _patients.remove(id);
     _reports.removeWhere((r) => r.patientId == id);
     _save();
+  }
+
+  static const _format = 'symptombridge.records';
+
+  /// Everything on file, to keep a copy or move it to another browser.
+  String exportJson() {
+    _load();
+    return const JsonEncoder.withIndent('  ').convert({
+      'format': _format,
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'patients': [for (final p in _patients.values) p.toJson()],
+      'reports': [for (final r in _reports) r.toJson()],
+    });
+  }
+
+  /// Adds what a file from [exportJson] has and this browser doesn't. Nothing
+  /// here is overwritten: a patient already on file (same id, or same health
+  /// number) keeps their record and gets the new reports; a report already on
+  /// file is left as it is. Throws [FormatException] if the file isn't one of
+  /// ours, before changing anything.
+  ({int patients, int reports}) importJson(String raw) {
+    _load();
+    final List<Patient> patients;
+    final List<ClinicalReport> reports;
+    try {
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      if (j['format'] != _format) throw const FormatException('not a SymptomBridge file');
+      patients = [for (final p in j['patients'] as List) Patient.fromJson(p as Map<String, dynamic>)];
+      reports = [for (final r in j['reports'] as List) ClinicalReport.fromJson(r as Map<String, dynamic>)];
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      throw FormatException('unreadable records file: $e');
+    }
+    final idMap = <String, String>{};
+    var newPatients = 0;
+    for (final p in patients) {
+      final same = _patients[p.id] ??
+          (p.healthNumber == null ? null : _patients.values.where((x) => x.healthNumber == p.healthNumber).firstOrNull);
+      if (same != null) {
+        idMap[p.id] = same.id;
+      } else {
+        _patients[p.id] = p;
+        idMap[p.id] = p.id;
+        newPatients++;
+      }
+    }
+    final known = {for (final r in _reports) r.id};
+    var newReports = 0;
+    for (final r in reports) {
+      final owner = idMap[r.patientId];
+      if (owner == null || known.contains(r.id)) continue;
+      _reports.add(r.copyWith(patientId: owner));
+      newReports++;
+    }
+    if (newPatients + newReports > 0) _save();
+    return (patients: newPatients, reports: newReports);
   }
 
   @visibleForTesting

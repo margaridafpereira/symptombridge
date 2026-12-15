@@ -4,7 +4,7 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 
 > Portfolio project. Not a medical device. It never gives the patient a diagnosis; everything goes to a clinician, who decides.
 
-**▶ Try it: [margaridafpereira.github.io/symptombridge](https://margaridafpereira.github.io/symptombridge/)** · in English: [?lang=en](https://margaridafpereira.github.io/symptombridge/?lang=en) · straight to an example: [?caso=c01](https://margaridafpereira.github.io/symptombridge/?caso=c01) (Portuguese) or [?caso=e01](https://margaridafpereira.github.io/symptombridge/?caso=e01) (English)
+**▶ Try it: [margaridafpereira.github.io/symptombridge](https://margaridafpereira.github.io/symptombridge/)** · in English: [?lang=en](https://margaridafpereira.github.io/symptombridge/?lang=en) · straight to an example: [?caso=c01](https://margaridafpereira.github.io/symptombridge/?caso=c01) (Portuguese) or [?caso=e01](https://margaridafpereira.github.io/symptombridge/?caso=e01) (English) · clinician area code: **`2468`** (demo only)
 
 ![The clinician's screen during a consultation](docs/consultation.png)
 
@@ -15,9 +15,24 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 
 ## Clinical report and patient history
 
-- **Report:** at the end of a consultation the clinician opens the report. Red flags, complaints with the patient's own words, stated details, what the patient denies and the suggested hypotheses are filled in from the conversation; the clinician writes the assessment and the plan. It can be copied as plain text.
+- **Report:** at the end of a consultation the clinician opens the report. Red flags, complaints with the patient's own words, stated details, what the patient denies and the suggested hypotheses are filled in from the conversation; the clinician writes the assessment and the plan. It can be copied as plain text, or printed and saved as PDF from the browser's print dialog.
 - **History:** every pre-visit and report is kept per patient, newest first, with complaints that keep coming back. The same health number is the same patient; without one, the same name and birth year are. When a known patient's pre-visit is opened, a strip above the panel shows their last visit.
 - Each report is a snapshot: a later version of the rules never rewrites an old one. In this demo the records stay in the browser (localStorage); a real deployment would write to the institution's clinical record.
+- **Export and import:** the whole history can be exported as a JSON file and imported in another browser. Importing only adds: a patient already on file (same health number) keeps their record and gets the new reports, and a report already there is never overwritten. A file that isn't a SymptomBridge history is rejected before anything changes.
+
+## Privacy and security
+
+This is a demo, built to show the clinical workflow, not to hold real patient data. What a real deployment would need is listed next to what the demo does:
+
+| | This demo | A real deployment |
+|---|---|---|
+| Clinician access | A shared code (`2468`) checked in the browser. It hides the clinician's screens from a patient holding the device; it is not authentication. | Individual accounts with strong authentication (the institution's identity provider), roles, and sessions that expire. |
+| Where records live | The browser's localStorage, unencrypted, on that one device. Clearing site data deletes them. | The institution's clinical record, server-side, encrypted at rest and in transit, with backups. |
+| Exported files | Plain JSON with health data; the app says so when exporting. | No export outside the clinical record, or encrypted exports with an audit trail. |
+| Who saw what | Not recorded. | An audit log of every read and change. |
+| Data protection | Use made-up names; the patient dialog says so. | GDPR (health data is a special category): legal basis, data protection impact assessment, retention rules, patient access and erasure. |
+| Third parties | The transcript goes to Gemini and, if voice is on, audio and text to ElevenLabs, through the Worker. The Worker keeps nothing but the audio of the app's own questions. Gemini's free tier may use what it receives to improve Google's products, which is one more reason for made-up names. | Processing agreements with each provider, EU data residency, or models run in-house. |
+| Medical device | Not one. It never shows the patient a diagnosis. | Software that suggests diagnoses to clinicians falls under the EU Medical Device Regulation (MDR) and would need classification and certification. |
 
 ## Portuguese and English
 
