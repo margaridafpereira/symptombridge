@@ -53,10 +53,30 @@ Future<String?> pickTextFile({String accept = '.json,application/json'}) {
   return done.future;
 }
 
-/// Opens the page in a new tab, which prints itself on load.
+/// Prints the page from a hidden frame: the print dialog opens over the app
+/// and closing it leaves the clinician where they were (no new tab to get
+/// stuck in, no pop-up to block).
 bool printHtml(String html) {
-  final url = _blobUrl(html, 'text/html');
-  final opened = web.window.open(url, '_blank');
-  _revokeLater(url);
-  return opened != null;
+  final frame = web.HTMLIFrameElement()
+    ..style.position = 'fixed'
+    ..style.width = '0'
+    ..style.height = '0'
+    ..style.border = '0'
+    ..style.right = '0'
+    ..style.bottom = '0';
+  frame.addEventListener(
+    'load',
+    ((web.Event _) {
+      final w = frame.contentWindow;
+      if (w == null) return;
+      w.focus();
+      w.print();
+      // print() blocks until the dialog closes in most browsers; give the
+      // others time before removing the frame.
+      Timer(const Duration(seconds: 60), () => frame.remove());
+    }).toJS,
+  );
+  frame.srcdoc = html.toJS;
+  web.document.body?.append(frame);
+  return true;
 }

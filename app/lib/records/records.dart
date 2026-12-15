@@ -229,7 +229,6 @@ ${text(l.pick('Avaliação do médico', "Clinician's assessment"), assessment)}
 ${text(l.pick('Plano', 'Plan'), plan)}
 ${text(l.pick('Transcrição', 'Transcript'), transcript)}
 <p class="small">${esc.convert(l.pick('SymptomBridge, demonstração. Não é um dispositivo médico: as hipóteses são sugestões, o diagnóstico é do médico.', 'SymptomBridge demo. Not a medical device: the hypotheses are suggestions, the diagnosis is the clinician\'s.'))}</p>
-<script>window.addEventListener('load',function(){window.print()})</script>
 </body></html>''';
   }
 

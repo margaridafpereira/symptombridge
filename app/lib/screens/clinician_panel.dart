@@ -52,7 +52,17 @@ class ClinicianPanel extends StatelessWidget {
               ? _Muted(tr('Sem informação suficiente.', 'Not enough information yet.'))
               : Column(children: [
                   for (var i = 0; i < a.hypotheses.length; i++)
-                    _HypothesisCard(h: a.hypotheses[i], rank: i + 1, onAsk: onAsk),
+                    _HypothesisCard(
+                      h: a.hypotheses[i],
+                      rank: i + 1,
+                      onAsk: onAsk,
+                      emergency: a.redFlags.any((f) => f.urgency == Urgency.emergency),
+                    ),
+                  _Muted(tr(
+                    'Exames e tratamento habitual são orientações gerais, sem doses: confirmar alergias, interações, gravidez e função renal, e seguir as normas locais.',
+                    'Tests and usual treatment are general guidance, without doses: check allergies, interactions, pregnancy and kidney function, and follow local guidelines.',
+                  )),
+                  if (session.usesModel && workerUrl.isNotEmpty) _ModelWorkup(session: session),
                 ]),
         ),
         if (a.merge != null && a.merge!.notes.isNotEmpty)
@@ -93,15 +103,29 @@ class _ModelStatus extends StatelessWidget {
         : session.modelRunning
             ? (Icons.auto_awesome, C.primary, tr('Regras + Gemini · a analisar…', 'Rules + Gemini · analysing…'))
             : session.modelError != null
-                ? (Icons.cloud_off, C.urgent,
-                    tr('Só regras · modelo indisponível (${session.modelError})', 'Rules only · model unavailable (${session.modelError})'))
+                ? (Icons.cloud_off, C.urgent, tr('Só regras · ${_why(session.modelError!, true)}', 'Rules only · ${_why(session.modelError!, false)}'))
                 : (Icons.auto_awesome, C.primary, tr('Regras + Gemini', 'Rules + Gemini'));
-    return Row(children: [
+    final row = Row(children: [
       Icon(icon, size: 16, color: color),
       const SizedBox(width: 6),
       Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w600))),
       if (session.modelRunning) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
     ]);
+    // The technical detail stays one hover away, not in the clinician's face.
+    final error = session.modelError;
+    return error == null || session.modelRunning ? row : Tooltip(message: error, child: row);
+  }
+
+  /// The model's error in words a clinician can act on.
+  static String _why(String error, bool pt) {
+    final e = error.toLowerCase();
+    if (e.contains('quota') || e.contains('429')) {
+      return pt ? 'quota gratuita do modelo esgotada por agora' : "the model's free quota is used up for now";
+    }
+    if (e.contains('503') || e.contains('high demand') || e.contains('unavailable') || e.contains('no answer')) {
+      return pt ? 'o modelo está sobrecarregado, tente daqui a pouco' : 'the model is overloaded, try again shortly';
+    }
+    return pt ? 'modelo indisponível' : 'model unavailable';
   }
 }
 
@@ -221,10 +245,13 @@ class _FindingChip extends StatelessWidget {
 }
 
 class _HypothesisCard extends StatelessWidget {
-  const _HypothesisCard({required this.h, required this.rank, this.onAsk});
+  const _HypothesisCard({required this.h, required this.rank, this.onAsk, this.emergency = false});
   final Hypothesis h;
   final int rank;
   final ValueChanged<String>? onAsk;
+
+  /// An emergency red flag is up: no usual treatment, only what to order.
+  final bool emergency;
 
   @override
   Widget build(BuildContext context) {
@@ -262,8 +289,114 @@ class _HypothesisCard extends StatelessWidget {
                 ),
             ]),
           ],
+          if (workupFor(h.condition) case final w?) ...[
+            const SizedBox(height: 8),
+            _Line(lang.pick('Exames a considerar', 'Tests to consider'), w.tests(lang), C.text),
+            if (!emergency && w.treatment(lang).isNotEmpty)
+              _Line(lang.pick('Tratamento habitual', 'Usual treatment'), w.treatment(lang), C.text),
+          ],
         ]),
       );
+  }
+}
+
+/// Notes from the language model for this patient, on request: one model
+/// call each time, shown apart from the table and marked as the model's.
+class _ModelWorkup extends StatefulWidget {
+  const _ModelWorkup({required this.session});
+  final Session session;
+
+  @override
+  State<_ModelWorkup> createState() => _ModelWorkupState();
+}
+
+class _ModelWorkupState extends State<_ModelWorkup> {
+  List<ModelNote>? _notes;
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _ask() async {
+    final s = widget.session;
+    final a = s.assessment;
+    final l = s.lang;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final notes = await askWorkupNotes(
+        Uri.parse(workerUrl),
+        lang: l,
+        transcript: s.transcript,
+        hypotheses: [for (final h in a.hypotheses.take(5)) h.condition.label(l)],
+        redFlags: [for (final f in a.redFlags) f.label(l)],
+        emergency: a.redFlags.any((f) => f.urgency == Urgency.emergency),
+      );
+      if (mounted) setState(() => _notes = notes);
+    } catch (e) {
+      final text = '$e';
+      final busy = text.contains('503') || text.contains('429') || text.contains('quota');
+      if (mounted) {
+        setState(() => _error = l.pick(
+            busy ? 'O modelo está sobrecarregado ou sem quota. Tente daqui a pouco.' : 'O modelo não respondeu.',
+            busy ? 'The model is overloaded or out of quota. Try again shortly.' : "The model didn't answer."));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.lang;
+    final notes = _notes;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: C.primary.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: C.primary.withValues(alpha: 0.3)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.auto_awesome, size: 18, color: C.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(l.pick('Notas do modelo para este doente', 'Model notes for this patient'),
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          if (_busy)
+            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          else
+            TextButton(
+              onPressed: _ask,
+              child: Text(notes == null ? l.pick('Pedir', 'Ask') : l.pick('Pedir de novo', 'Ask again')),
+            ),
+        ]),
+        if (notes == null && _error == null)
+          _Muted(l.pick(
+            'O Gemini adapta exames e tratamento a este doente (idade, sexo, gravidez, outras doenças, alergias). Gasta um pedido à quota.',
+            'Gemini adapts tests and treatment to this patient (age, sex, pregnancy, other illnesses, allergies). Uses one request from the quota.',
+          )),
+        if (_error != null) Text(_error!, style: const TextStyle(color: C.urgent, fontSize: 13)),
+        if (notes != null && notes.isEmpty) _Muted(l.pick('Nada de específico a acrescentar.', 'Nothing specific to add.')),
+        if (notes != null)
+          for (final n in notes)
+            _Line(
+              switch (n.kind) {
+                'test' => l.pick('Exame', 'Test'),
+                'treatment' => l.pick('Tratamento', 'Treatment'),
+                _ => l.pick('Cuidado', 'Caution'),
+              },
+              [n.text],
+              n.kind == 'caution' ? C.urgent : C.primary,
+            ),
+        if (notes != null && notes.isNotEmpty)
+          _Muted(l.pick('Sugestões do modelo: podem estar erradas. Confirmar antes de agir.',
+              'Model suggestions: they can be wrong. Check before acting.')),
+      ]),
+    );
   }
 }
 

@@ -13,6 +13,12 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 - **Consultation:** the device sits on the desk and listens. Tap *Doctor* or *Patient* for who is speaking (the browser's speech recognition can't tell voices apart). The clinician's panel updates as they talk, and its suggested questions can be tapped straight into the conversation.
 - **Pre-visit:** in the waiting room or at home, the app interviews the patient. It starts with man or woman and age, so the questions fit (no pregnancy question for a man or a 70-year-old), then the complaint, then safety questions (chest pain → does it spread to the arm? any sweating?), then whatever best separates the possibilities. Big yes/no buttons, or answer in your own words. If an emergency red flag fires, the patient is told what to do (alert staff, call 112), never why. At the end, the patient gives their name (and optionally health number and birth year) and *Send to the doctor* opens the same clinician panel.
 
+## Tests and usual treatment
+
+Each hypothesis on the clinician's panel lists the tests to consider and, for conditions that aren't dangerous, the usual first-line treatment, from a table in the knowledge base ([engine/lib/src/workup.dart](engine/lib/src/workup.dart)). The table never gives doses, and the treatment is hidden as soon as an emergency red flag is up: then only what to order is shown. Tests check that every condition has an entry in both languages and that no dose slips in.
+
+On request, the language model adds notes for this patient (age, sex, pregnancy, other illnesses, allergies), through the Worker's `/workup`. They are shown apart from the table and marked as the model's: one request each time, never on every word, and the Worker drops any treatment note in an emergency.
+
 ## Clinical report and patient history
 
 - **Report:** at the end of a consultation the clinician opens the report. Red flags, complaints with the patient's own words, stated details, what the patient denies and the suggested hypotheses are filled in from the conversation; the clinician writes the assessment and the plan. It can be copied as plain text, or printed and saved as PDF from the browser's print dialog.

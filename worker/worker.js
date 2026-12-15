@@ -3,7 +3,10 @@
 //
 // POST /            Gemini: which clinical concepts a transcript mentions,
 //                   by whom, and with which exact words.
-// GET  /tts         ElevenLabs: one of the app's own questions read aloud.
+// POST /workup      Gemini: a few notes on tests and treatment for this
+//                   patient, when the clinician asks. Checked here: no
+//                   treatment in an emergency, short text, known kinds.
+// GET  /tts        ElevenLabs: one of the app's own questions read aloud.
 //                   Only sentences in the SPOKEN list below; each one is
 //                   cached, so it is generated once.
 // POST /transcribe  ElevenLabs Scribe: a recorded consultation, returned as
@@ -23,7 +26,7 @@
 // Open the Worker's address with ?check in a browser to see which version is
 // deployed, which model answers and how long it takes.
 
-const VERSION = '2026-11-19-voice2';
+const VERSION = '2026-12-15-workup';
 
 // Model names are retired over time, so use aliases and, if Google says one
 // doesn't exist, pick a Flash model from the ones this key can use.
@@ -74,6 +77,28 @@ Do not diagnose. Return only concepts actually supported by the transcript.
 
 Answer only with JSON: {"findings": [ ... ]}`;
 
+// Notes for one patient, on top of the app's own table of tests and usual
+// treatment. The clinician asks for them; they are shown as the model's.
+const WORKUP_INSTRUCTIONS = `You support a clinician (not the patient) after a consultation or pre-visit.
+You get the transcript, the hypotheses the app's rules ranked, and any red flags.
+The app already shows a standard list of tests and usual first-line treatment for each
+hypothesis. Add only what is specific to THIS patient: their age, sex, pregnancy, other
+illnesses, medicines or allergies they mentioned, and what the transcript leaves unclear.
+
+Return at most 5 notes, each one short sentence (under 200 characters), in the language
+given (pt = European Portuguese, en = English):
+- "kind": "test" (a test worth adding or skipping for this patient), "treatment" (an
+  adjustment to usual first-line treatment for this patient) or "caution" (a
+  contraindication, interaction or thing to rule out).
+- "text": the note.
+
+Rules: never give doses. Never contradict a red flag. If "emergency" is true, give no
+"treatment" notes: only tests and cautions for immediate care. Do not repeat the
+standard list. If there is nothing specific to add, return an empty list.
+
+Answer only with JSON: {"notes": [ ... ]}`;
+const MAX_NOTES = 5;
+
 export default {
   async fetch(request, env, ctx) {
     const origins = (env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map((s) => s.trim());
@@ -99,6 +124,7 @@ export default {
     if (request.method === 'GET') return reply(200, await check(env, url));
     if (request.method !== 'POST') return reply(405, { error: 'POST only' });
     if (!env.GEMINI_API_KEY) return reply(500, { error: 'GEMINI_API_KEY is not set' });
+    if (path.endsWith('/workup')) return workup(request, env, reply);
 
     let input;
     try {
@@ -132,12 +158,54 @@ function validate(input) {
 
 /// Asks the models in turn. Returns {model, findings} or {status, error}.
 async function understand(env, list, transcript) {
+  const r = await askModels(env, INSTRUCTIONS, `CONCEPTS:\n${list.join('\n')}\n\nTRANSCRIPT:\n${transcript}`);
+  if (r.error) return r;
+  return { model: r.model, findings: Array.isArray(r.json.findings) ? r.json.findings : [] };
+}
+
+/// POST /workup: a few notes for this patient. Everything the model returns
+/// is checked here: known kinds, short text, and no treatment in an emergency.
+async function workup(request, env, reply) {
+  let input;
+  try {
+    input = await request.json();
+  } catch {
+    return reply(400, { error: 'body must be JSON' });
+  }
+  const lang = input?.lang === 'en' ? 'en' : 'pt';
+  const transcript = typeof input?.transcript === 'string' ? input.transcript : '';
+  const strings = (v) => (Array.isArray(v) ? v.filter((s) => typeof s === 'string' && s.length <= 120).slice(0, 10) : []);
+  const hypotheses = strings(input?.hypotheses);
+  const redFlags = strings(input?.redFlags);
+  const emergency = input?.emergency === true;
+  if (!transcript.trim()) return reply(400, { error: 'transcript is empty' });
+  if (transcript.length > MAX_TRANSCRIPT) return reply(413, { error: 'transcript too long' });
+
+  const r = await askModels(env, WORKUP_INSTRUCTIONS, [
+    `LANGUAGE: ${lang}`,
+    `EMERGENCY: ${emergency}`,
+    `RED FLAGS: ${redFlags.join('; ') || 'none'}`,
+    `HYPOTHESES (ranked by the rules): ${hypotheses.join('; ') || 'none'}`,
+    '',
+    `TRANSCRIPT:\n${transcript}`,
+  ].join('\n'));
+  if (r.error) return reply(r.status, { error: r.error });
+  const notes = (Array.isArray(r.json.notes) ? r.json.notes : [])
+    .filter((n) => ['test', 'treatment', 'caution'].includes(n?.kind) && typeof n?.text === 'string' && n.text.trim())
+    .filter((n) => !(emergency && n.kind === 'treatment'))
+    .slice(0, MAX_NOTES)
+    .map((n) => ({ kind: n.kind, text: n.text.trim().slice(0, 240) }));
+  return reply(200, { model: r.model, notes });
+}
+
+/// Asks the models in turn for JSON. Returns {model, json} or {status, error}.
+async function askModels(env, system, text) {
   const candidates = env.MODEL ? [env.MODEL] : [...PREFERRED_MODELS];
   const problems = [];
   for (let i = 0; i < candidates.length; i++) {
     const model = candidates[i];
-    const r = await callModel(env.GEMINI_API_KEY, model, list, transcript);
-    if (r.findings) return { model, findings: r.findings };
+    const r = await callModel(env.GEMINI_API_KEY, model, system, text);
+    if (r.json) return { model, json: r.json };
     problems.push(`${model}: ${r.problem}`);
     if (r.status === 429) return { status: 429, error: `free quota used up for now (${model})` };
     // Last resort: ask Google which models this key can use and take a Flash one.
@@ -150,11 +218,11 @@ async function understand(env, list, transcript) {
 }
 
 /// One model, trying the ways of turning thinking off until one is accepted.
-async function callModel(key, model, list, transcript) {
+async function callModel(key, model, system, text) {
   for (const thinking of THINKING_OPTIONS) {
     const body = JSON.stringify({
-      systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-      contents: [{ role: 'user', parts: [{ text: `CONCEPTS:\n${list.join('\n')}\n\nTRANSCRIPT:\n${transcript}` }] }],
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text }] }],
       generationConfig: {
         temperature: 0,
         responseMimeType: 'application/json',
@@ -179,10 +247,10 @@ async function callModel(key, model, list, transcript) {
       return { status: response.status, problem: `error ${response.status}: ${detail}` };
     }
     const data = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ?? '';
+    const answer = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ?? '';
     try {
-      const parsed = JSON.parse(text);
-      return { findings: Array.isArray(parsed.findings) ? parsed.findings : [] };
+      const parsed = JSON.parse(answer);
+      return { json: parsed && typeof parsed === 'object' ? parsed : {} };
     } catch {
       return { status: 502, problem: 'did not return JSON' };
     }

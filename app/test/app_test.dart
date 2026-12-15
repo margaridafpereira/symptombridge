@@ -64,6 +64,23 @@ void main() {
     expect(find.text('Síndrome coronária aguda'), findsOneWidget);
   });
 
+  testWidgets('consultation: tests for each hypothesis, usual treatment only when nothing is an emergency', (tester) async {
+    final simple = Session();
+    await phone(tester, ConsultScreen(session: simple), size: const Size(2400, 1600));
+    simple.load('Doente: Tenho dor de cabeça dos dois lados, tipo aperto, há dois dias.\nMédico: Tem febre?\nDoente: Não.');
+    await tester.pump();
+    expect(find.textContaining('Tratamento habitual', findRichText: true), findsWidgets);
+    expect(find.textContaining('Exames a considerar', findRichText: true), findsWidgets);
+
+    final cardiac = Session();
+    // Tall enough that the whole panel is built, red flag card included.
+    await phone(tester, ConsultScreen(key: UniqueKey(), session: cardiac), size: const Size(2400, 8000));
+    cardiac.load('Doente: Tenho um aperto no peito que vai para o braço esquerdo.\nMédico: Tem suores?\nDoente: Sim, suores frios.');
+    await tester.pump();
+    expect(find.textContaining('ECG de 12 derivações', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Tratamento habitual', findRichText: true), findsNothing, reason: 'an emergency: no usual treatment');
+  });
+
   testWidgets('consultation: tapping a suggested question puts it in the conversation', (tester) async {
     final session = Session();
     await phone(tester, ConsultScreen(session: session), size: const Size(2400, 1600));
