@@ -16,6 +16,11 @@ String ageQuestion(Lang l) => l.pick('Que idade tem?', 'How old are you?');
 String complaintQuestion(Lang l) =>
     l.pick('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.', 'Thank you. What brings you in today? Tell me in your own words.');
 
+/// When the complaint said nothing the engine recognises ("dor do lado direito").
+String clarifyQuestion(Lang l) => l.pick(
+    'Pode explicar um pouco melhor? Onde sente e o que sente: por exemplo, dor na barriga, no peito, nas costas ou na cabeça.',
+    'Could you tell me a bit more? Where do you feel it and what is it like: for example, pain in your belly, chest, back or head.');
+
 /// The buttons for [sexQuestion]: the label and the sentence it adds to the
 /// conversation, in the words the engine reads.
 List<(String, String)> sexChoices(Lang l) => [
@@ -47,6 +52,7 @@ List<String> spokenTexts(Lang l) => {
       sexQuestion(l),
       ageQuestion(l),
       complaintQuestion(l),
+      clarifyQuestion(l),
       durationQuestion(l),
       severityQuestion(l),
       emergencyMessage(l),

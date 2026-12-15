@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:symptom_engine/symptom_engine.dart' show Lang;
 import 'package:symptombridge/clinician/access.dart';
+import 'package:symptombridge/clinician/demo.dart';
 import 'package:symptombridge/lang.dart';
 import 'package:symptombridge/main.dart';
 import 'package:symptombridge/records/files_stub.dart' as files;
@@ -237,6 +238,30 @@ void main() {
     expect(find.text('Importados 1 doente(s) e 1 registo(s).'), findsOneWidget);
     expect(find.text('Ana Teste'), findsOneWidget);
     session.dispose();
+  });
+
+  testWidgets('pre-visit: a complaint the rules do not recognise still gets follow-up questions', (tester) async {
+    await phone(tester, const IntakeScreen());
+    await introduce(tester, sex: 'Homem', age: '45');
+    await tester.enterText(find.byType(TextField), 'dor do lado direito');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(find.textContaining('Pode explicar um pouco melhor?'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Dói-me a barriga, em baixo.');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(find.text('Enviar ao médico'), findsNothing, reason: 'it keeps asking');
+    expect(find.text('Tem vomitado?'), findsOneWidget, reason: 'now a belly pain: its safety questions');
+  });
+
+  test('demo: made-up patients with history and three pre-visits waiting, loaded once', () {
+    loadDemo(Lang.pt);
+    loadDemo(Lang.pt);
+    expect(Records.instance.patients.length, 4);
+    expect(Inbox.instance.items.length, 3);
+    expect(Inbox.instance.items.first.emergency, isTrue, reason: 'the emergency comes first');
+    final carlos = Records.instance.patients.firstWhere((p) => p.name == 'Carlos Mendes');
+    expect(Records.instance.reportsFor(carlos.id).length, 2);
   });
 
   testWidgets('the PT | EN switch turns the screens to English', (tester) async {

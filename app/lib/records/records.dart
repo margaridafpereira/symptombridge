@@ -110,13 +110,14 @@ class ClinicalReport {
     String assessment = '',
     String plan = '',
     DateTime? at,
+    String? id,
   }) {
     final l = session.lang;
     final a = session.assessment;
     final e = a.extraction;
     String withWords(Finding f) => f.evidence.isEmpty ? f.concept.label(l) : '${f.concept.label(l)} — «${f.evidence}»';
     return ClinicalReport(
-      id: Records.newId(),
+      id: id ?? Records.newId(),
       patientId: patientId,
       kind: kind,
       createdAt: at ?? DateTime.now(),

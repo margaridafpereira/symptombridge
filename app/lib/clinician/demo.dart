@@ -1,0 +1,105 @@
+import 'package:symptom_engine/symptom_engine.dart';
+
+import '../records/records.dart';
+import '../session.dart';
+import 'access.dart';
+
+/// Made-up patients for showing the app: a history to browse and pre-visits
+/// waiting in the inbox, one of them an emergency. Loading twice changes
+/// nothing (fixed health numbers and report ids), and it never calls the
+/// language model, so it costs no quota.
+void loadDemo(Lang l) {
+  final now = DateTime.now();
+  DateTime ago({int days = 0, int minutes = 0}) => now.subtract(Duration(days: days, minutes: minutes));
+
+  // An intake transcript as the app would have written it.
+  String intake(String sex, int age, List<String> lines) => [
+        '${l.pick('Médico', 'Doctor')}: ${l.pick('Olá. Antes de começarmos: é homem ou mulher?', 'Hello. Before we start: are you a man or a woman?')}',
+        '${l.pick('Doente', 'Patient')}: $sex',
+        '${l.pick('Médico', 'Doctor')}: ${l.pick('Que idade tem?', 'How old are you?')}',
+        '${l.pick('Doente', 'Patient')}: ${l.pick('Tenho $age anos.', "I'm $age years old.")}',
+        '${l.pick('Médico', 'Doctor')}: ${l.pick('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.', 'Thank you. What brings you in today? Tell me in your own words.')}',
+        ...lines,
+      ].join('\n');
+  final man = l.pick('Sou um homem.', "I'm a man.");
+  final woman = l.pick('Sou uma mulher.', "I'm a woman.");
+
+  ClinicalReport report(String id, Patient p, ReportKind kind, String transcript, DateTime at,
+      {String assessment = '', String plan = ''}) {
+    final s = Session(lang: l, rulesOnly: true)..load(transcript);
+    final r = ClinicalReport.fromSession(s, id: 'demo-$id-${l.name}', patientId: p.id, kind: kind, at: at, assessment: assessment, plan: plan);
+    s.dispose();
+    Records.instance.saveReport(r);
+    return r;
+  }
+
+  void waiting(String id, Patient p, String transcript, DateTime at) {
+    final reportId = 'demo-$id-${l.name}';
+    if (Inbox.instance.items.any((i) => i.reportId == reportId)) return;
+    final s = Session(lang: l, rulesOnly: true)..load(transcript);
+    Records.instance.saveReport(ClinicalReport.fromSession(s, id: reportId, patientId: p.id, kind: ReportKind.preVisit, at: at));
+    Inbox.instance.add(SentIntake(s, at, patient: p, reportId: reportId));
+  }
+
+  final maria = Records.instance.findOrCreate(name: 'Maria Santos', healthNumber: '900000001', birthYear: 1958);
+  final joao = Records.instance.findOrCreate(name: 'João Silva', healthNumber: '900000002', birthYear: 1981);
+  final rita = Records.instance.findOrCreate(name: 'Rita Costa', healthNumber: '900000003', birthYear: 1997);
+  final carlos = Records.instance.findOrCreate(name: 'Carlos Mendes', healthNumber: '900000004', birthYear: 1950);
+
+  // Maria: pneumonia three weeks ago; today, chest pain with cold sweats.
+  report('maria-1', maria, ReportKind.consultation, l.pick(
+    'Médico: O que a traz cá?\nDoente: Tenho tosse há uma semana e febre de 38,2.\nMédico: Tem falta de ar?\nDoente: Não, só me canso um bocadinho.',
+    "Doctor: What brings you in?\nPatient: I've had a cough for a week and a fever of 38.2 degrees.\nDoctor: Any shortness of breath?\nPatient: No, I just get a bit tired.",
+  ), ago(days: 21),
+      assessment: l.pick('Crepitações na base direita. Pneumonia adquirida na comunidade, sem critérios de gravidade.',
+          'Crackles at the right base. Community-acquired pneumonia, no severity criteria.'),
+      plan: l.pick('Amoxicilina 1 g de 8/8 h durante 7 dias. Reavaliar em 48 h se não melhorar.',
+          'Amoxicillin 1 g every 8 h for 7 days. Review in 48 h if not better.'));
+  waiting('maria-2', maria, intake(woman, 68, [
+    l.pick('Doente: Tenho um aperto no peito que vai para o braço esquerdo.', 'Patient: I have a tightness in my chest that goes down my left arm.'),
+    l.pick('Médico: Tem suores?', 'Doctor: Are you sweating?'),
+    l.pick('Doente: Sim, suores frios.', 'Patient: Yes, cold sweats.'),
+  ]), ago(minutes: 4));
+
+  // João: tension headache two months ago; the headache is back.
+  report('joao-1', joao, ReportKind.consultation, l.pick(
+    'Médico: O que o traz cá?\nDoente: Dói-me a cabeça há dois dias, dos dois lados, tipo aperto.\nMédico: Tem febre?\nDoente: Não.\nMédico: Começou de repente, em segundos?\nDoente: Não, foi aos poucos.',
+    "Doctor: What brings you in?\nPatient: I've had a headache for two days, on both sides, like a tight band.\nDoctor: Any fever?\nPatient: No.\nDoctor: Did it start suddenly, within seconds?\nPatient: No, it came on gradually.",
+  ), ago(days: 60),
+      assessment: l.pick('Exame neurológico normal. Cefaleia de tensão.', 'Normal neurological examination. Tension-type headache.'),
+      plan: l.pick('Paracetamol em SOS. Higiene do sono. Voltar se a dor mudar de padrão.',
+          'Paracetamol as needed. Sleep hygiene. Come back if the pattern changes.'));
+  waiting('joao-2', joao, intake(man, 45, [
+    l.pick('Doente: Tenho dor de cabeça outra vez, há três dias, como da outra vez.', "Patient: I have a headache again, for three days, like last time."),
+    l.pick('Médico: Começou de repente, em segundos?', 'Doctor: Did it start suddenly, within seconds?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+    l.pick('Médico: Tem febre?', 'Doctor: Any fever?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+  ]), ago(minutes: 18));
+
+  // Rita: first visit, pain that moved to the lower right.
+  waiting('rita-1', rita, intake(woman, 29, [
+    l.pick('Doente: Dói-me a barriga desde ontem. Começou à volta do umbigo e agora está em baixo, do lado direito.',
+        'Patient: My stomach has hurt since yesterday. It started around my belly button and now it is low down on the right.'),
+    l.pick('Médico: Tem vomitado?', 'Doctor: Have you been vomiting?'),
+    l.pick('Doente: Sim, duas vezes.', 'Patient: Yes, twice.'),
+    l.pick('Médico: Tem febre?', 'Doctor: Any fever?'),
+    l.pick('Doente: Um bocadinho, 37,9.', 'Patient: A little, 37.9 degrees.'),
+    l.pick('Médico: Pode estar grávida?', 'Doctor: Could you be pregnant?'),
+    l.pick('Doente: Não.', 'Patient: No.'),
+  ]), ago(minutes: 9));
+
+  // Carlos: two visits, nothing waiting: a history to browse.
+  report('carlos-1', carlos, ReportKind.consultation, l.pick(
+    'Médico: O que o traz cá?\nDoente: Tenho falta de ar quando subo escadas e as pernas inchadas ao fim do dia.\nMédico: Tem falta de ar deitado?\nDoente: Às vezes tenho de dormir com duas almofadas.',
+    "Doctor: What brings you in?\nPatient: I get short of breath going up stairs and my legs are swollen by the evening.\nDoctor: Are you short of breath lying down?\nPatient: Sometimes I need two pillows to sleep.",
+  ), ago(days: 90),
+      assessment: l.pick('Edemas maleolares bilaterais. Suspeita de insuficiência cardíaca.', 'Bilateral ankle oedema. Suspected heart failure.'),
+      plan: l.pick('NT-proBNP e ecocardiograma. Furosemida 40 mg/dia.', 'NT-proBNP and echocardiogram. Furosemide 40 mg daily.'));
+  report('carlos-2', carlos, ReportKind.consultation, l.pick(
+    'Médico: Como tem passado?\nDoente: Estou melhor da falta de ar e as pernas já não incham tanto.',
+    "Doctor: How have you been?\nPatient: My breathing is better and my legs don't swell as much.",
+  ), ago(days: 30),
+      assessment: l.pick('Melhoria clínica. Ecocardiograma: FEVE 40%.', 'Clinically better. Echocardiogram: LVEF 40%.'),
+      plan: l.pick('Manter terapêutica. Consulta de cardiologia.', 'Same treatment. Cardiology referral.'));
+}

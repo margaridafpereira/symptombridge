@@ -12,6 +12,7 @@ import '../speech/speech.dart';
 import '../speech/voice.dart';
 import '../theme.dart';
 import '../clinician/access.dart';
+import '../clinician/clinician_screens.dart';
 
 /// Safety questions first: for each complaint, what must be ruled out.
 const _screening = {
@@ -22,6 +23,13 @@ const _screening = {
   'fever': ['neck_stiffness', 'confusion', 'rash'],
   'palpitations': ['syncope', 'chest_pain'],
 };
+
+/// When the complaint isn't recognised, or nothing more specific is left to
+/// ask: the questions any triage would cover.
+const _general = ['fever', 'vomiting', 'dyspnea', 'chest_pain', 'dizziness'];
+
+/// "Dói", "dor", "hurts": a pain the engine may not have placed yet.
+final _painWords = RegExp(r'\b(dor|dores|doi|dói|doem|doer|pain|hurts?|ache|sore)\b', caseSensitive: false);
 
 /// The question the app asks next and whether yes/no buttons fit it.
 class _Question {
@@ -83,7 +91,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
   late final _intro = _afterSex(_session.lang);
   int _count = 0;
   bool _listening = false;
-  bool _askedDuration = false, _askedSeverity = false;
+  bool _askedDuration = false, _askedSeverity = false, _askedClarify = false;
 
   /// Once sent, the clinician's screen owns the session.
   bool _handedOver = false;
@@ -160,7 +168,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
       _listening = false;
       _asked.clear();
       _count = 0;
-      _askedDuration = _askedSeverity = false;
+      _askedDuration = _askedSeverity = _askedClarify = false;
     });
     try {
       await _voice.startAgent(
@@ -228,11 +236,17 @@ class _IntakeScreenState extends State<IntakeScreen> {
         if (open(id)) return _Question(conceptsById[id]!.ask(l)!, concept: id);
       }
     }
-    if (!_askedDuration && e.durations.isEmpty && e.present.isNotEmpty) {
+    // Nothing recognised yet: ask once for more, in the patient's words.
+    if (!_askedClarify && e.present.isEmpty) {
+      _askedClarify = true;
+      return _Question(clarifyQuestion(l), yesNo: false);
+    }
+    if (!_askedDuration && e.durations.isEmpty) {
       _askedDuration = true;
       return _Question(durationQuestion(l), yesNo: false);
     }
-    final pain = e.has('chest_pain') || e.has('headache') || e.has('abdominal_pain') || e.has('flank_pain');
+    final said = _session.turns.where((t) => t.speaker == Speaker.patient).map((t) => t.text).join(' ');
+    final pain = e.has('chest_pain') || e.has('headache') || e.has('abdominal_pain') || e.has('flank_pain') || _painWords.hasMatch(said);
     if (!_askedSeverity && pain && e.severity == null) {
       _askedSeverity = true;
       return _Question(severityQuestion(l), yesNo: false);
@@ -241,6 +255,11 @@ class _IntakeScreenState extends State<IntakeScreen> {
       for (final c in h.askNext) {
         if (open(c.id)) return _Question(c.ask(l)!, concept: c.id);
       }
+    }
+    // Still little to go on: the general questions, so the clinician gets
+    // more than one line.
+    for (final id in _general) {
+      if (open(id)) return _Question(conceptsById[id]!.ask(l)!, concept: id);
     }
     return null;
   }
@@ -532,6 +551,13 @@ class _SentScreen extends StatelessWidget {
               OutlinedButton(
                 onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
                 child: Text(lang.pick('Voltar ao início', 'Back to the start')),
+              ),
+              const SizedBox(height: 28),
+              // One device in this demo: the clinician picks it up from here.
+              TextButton.icon(
+                icon: const Icon(Icons.badge_outlined, size: 18),
+                label: Text(lang.pick('Sou o profissional de saúde: ver as pré-consultas', "I'm the clinician: see the pre-visits")),
+                onPressed: () => openClinicianArea(context),
               ),
             ]),
           ),

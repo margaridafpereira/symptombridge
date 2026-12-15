@@ -20,8 +20,10 @@ const voiceAgentEnabled = bool.fromEnvironment('SB_VOICE_AGENT', defaultValue: t
 /// away with the rules; the language model runs after a pause, so the free
 /// quota is not spent on every word.
 class Session extends ChangeNotifier {
-  Session({Understander? understander, Lang? lang, this.modelDelay = const Duration(milliseconds: 1500)})
-      : understander = understander ?? (workerUrl.isEmpty ? null : WorkerUnderstander(Uri.parse(workerUrl))),
+  /// [rulesOnly] never calls the model: for the demo examples, so loading
+  /// them doesn't spend the free quota.
+  Session({Understander? understander, Lang? lang, bool rulesOnly = false, this.modelDelay = const Duration(milliseconds: 1500)})
+      : understander = rulesOnly ? null : understander ?? (workerUrl.isEmpty ? null : WorkerUnderstander(Uri.parse(workerUrl))),
         lang = lang ?? appLang.value;
 
   /// The language this conversation is held in, fixed when it starts: it

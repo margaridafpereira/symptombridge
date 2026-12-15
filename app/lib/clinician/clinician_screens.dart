@@ -5,6 +5,7 @@ import '../records/records_screens.dart';
 import '../screens/consult_screen.dart';
 import '../theme.dart';
 import 'access.dart';
+import 'demo.dart';
 
 /// Opens [destination] if a clinician is signed in, otherwise asks for the
 /// code first. Every route to the clinician's screen goes through here.
@@ -164,6 +165,22 @@ class ClinicianHome extends StatelessWidget {
                       onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PatientsScreen())),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.science_outlined),
+                    label: Text(context.tr('Preencher com exemplos (demonstração)', 'Fill in with examples (demo)')),
+                    onPressed: () {
+                      loadDemo(context.lang);
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(SnackBar(
+                          content: Text(context.tr(
+                            'Quatro doentes fictícios: três pré-consultas à espera (uma emergente) e histórico para consultar.',
+                            'Four made-up patients: three pre-visits waiting (one an emergency) and history to browse.',
+                          )),
+                        ));
+                    },
+                  ),
                   const SizedBox(height: 24),
                   Row(children: [
                     Flexible(
@@ -185,8 +202,8 @@ class ClinicianHome extends StatelessWidget {
                       decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
                       child: Text(
                         context.tr(
-                          'Ainda não chegou nenhuma. Para experimentar: saia, faça uma pré-consulta como doente e volte a entrar.',
-                          'None yet. To try it: sign out, answer the pre-visit questions as a patient, and sign back in.',
+                          'Ainda não chegou nenhuma. Para experimentar: carregue em "Preencher com exemplos", ou saia, faça uma pré-consulta como doente e volte a entrar.',
+                          'None yet. To try it: tap "Fill in with examples", or sign out, answer the pre-visit questions as a patient, and sign back in.',
                         ),
                         style: const TextStyle(color: C.muted),
                       ),

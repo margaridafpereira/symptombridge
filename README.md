@@ -4,7 +4,7 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 
 > Portfolio project. Not a medical device. It never gives the patient a diagnosis; everything goes to a clinician, who decides.
 
-**▶ Try it: [margaridafpereira.github.io/symptombridge](https://margaridafpereira.github.io/symptombridge/)** · in English: [?lang=en](https://margaridafpereira.github.io/symptombridge/?lang=en) · straight to an example: [?caso=c01](https://margaridafpereira.github.io/symptombridge/?caso=c01) (Portuguese) or [?caso=e01](https://margaridafpereira.github.io/symptombridge/?caso=e01) (English) · clinician area code: **`2468`** (demo only)
+**▶ Try it: [margaridafpereira.github.io/symptombridge](https://margaridafpereira.github.io/symptombridge/)** · in English: [?lang=en](https://margaridafpereira.github.io/symptombridge/?lang=en) · straight to an example: [?caso=c01](https://margaridafpereira.github.io/symptombridge/?caso=c01) (Portuguese) or [?caso=e01](https://margaridafpereira.github.io/symptombridge/?caso=e01) (English) · clinician area code: **`2468`** (demo only) · **with made-up patients already in: [?demo](https://margaridafpereira.github.io/symptombridge/?demo)** ([in English](https://margaridafpereira.github.io/symptombridge/?demo&lang=en))
 
 ![The clinician's screen during a consultation](docs/consultation.png)
 
