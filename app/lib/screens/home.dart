@@ -25,10 +25,10 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   context.tr(
-                    'Conte-nos o que sente, por voz ou por escrito, antes da consulta. O médico recebe as suas '
-                        'respostas organizadas e fica a saber o que é mais importante.',
-                    'Tell us how you feel before your appointment, by voice or in writing. The doctor gets your '
-                        'answers organised and knows what matters most.',
+                    'Antes da consulta, conte-nos o que sente, a falar ou a escrever. O médico recebe a sua história '
+                        'organizada e chega à consulta preparado.',
+                    'Before your appointment, tell us how you feel, by voice or in writing. Your doctor gets your story '
+                        'organised and comes to the visit prepared.',
                   ),
                   style: const TextStyle(fontSize: 16, color: C.muted, height: 1.4),
                 ),
@@ -37,8 +37,8 @@ class HomeScreen extends StatelessWidget {
                   icon: Icons.chat_outlined,
                   title: context.tr('Começar a pré-consulta', 'Start the pre-visit questions'),
                   text: context.tr(
-                    'Algumas perguntas simples, em poucos minutos. No fim, as respostas seguem para o médico.',
-                    'A few simple questions, in a few minutes. At the end, your answers go to the doctor.',
+                    'Algumas perguntas simples, em poucos minutos. No fim, as suas respostas seguem para o médico.',
+                    'A few simple questions, a few minutes. Then your answers go to your doctor.',
                   ),
                   onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const IntakeScreen())),
                 ),
@@ -52,10 +52,10 @@ class HomeScreen extends StatelessWidget {
                     Expanded(
                       child: Text(
                         context.tr(
-                          'Projeto de portefólio, não é um dispositivo médico. As suas respostas vão para um '
-                              'profissional, que decide. Use casos fictícios, não dados reais de saúde.',
-                          'A portfolio project, not a medical device. Your answers go to a professional, who '
-                              'decides. Use made-up cases, not real health data.',
+                          'Projeto de demonstração, não é um dispositivo médico. Aqui nunca recebe um diagnóstico: as '
+                              'respostas vão para um profissional, que decide. Use casos fictícios, nunca dados reais.',
+                          'A demo project, not a medical device. You never get a diagnosis here: your answers go to a '
+                              'professional, who decides. Please use made-up cases, never real health data.',
                         ),
                         style: const TextStyle(color: C.muted, fontSize: 13, height: 1.4),
                       ),
@@ -66,7 +66,7 @@ class HomeScreen extends StatelessWidget {
                 Center(
                   child: TextButton.icon(
                     icon: const Icon(Icons.badge_outlined),
-                    label: Text(context.tr('Área do profissional de saúde', 'Healthcare professionals')),
+                    label: Text(context.tr('Área do profissional de saúde', 'For healthcare professionals')),
                     onPressed: () => openClinicianArea(context),
                   ),
                 ),

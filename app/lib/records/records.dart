@@ -379,6 +379,13 @@ class Records extends ChangeNotifier {
     return _reports.where((r) => r.patientId == patientId).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
+  /// Complaints that keep coming back or crossing body systems across this
+  /// patient's visits. Reports from before findings were kept coded are left out.
+  PatternAlert? patternFor(String patientId, {DateTime? now}) => longitudinalPattern([
+        for (final r in reportsFor(patientId))
+          if (r.coded.isNotEmpty) Visit(r.createdAt, {for (final c in r.coded) if (c.present) c.conceptId}),
+      ], now: now);
+
   /// The same health number is the same patient; without one, the same name
   /// and birth year are.
   Patient findOrCreate({required String name, String? healthNumber, int? birthYear}) {

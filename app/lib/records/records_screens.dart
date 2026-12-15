@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:symptom_engine/symptom_engine.dart' show Lang;
+import 'package:symptom_engine/symptom_engine.dart' show BodySystem, Lang, PatternAlert, conceptsById, systemOf;
 
 import '../lang.dart';
 import '../session.dart';
@@ -530,6 +530,16 @@ class PatientScreen extends StatelessWidget {
                       for (final e in recurring) Chip(label: Text('${e.key} ×${e.value}')),
                     ]),
                   ],
+                  if (Records.instance.patternFor(p.id) case final alert?) ...[
+                    const SizedBox(height: 14),
+                    PatternCard(alert: alert),
+                  ],
+                  if (reports.any((r) => r.coded.isNotEmpty)) ...[
+                    const SizedBox(height: 18),
+                    Text(l.pick('Linha do tempo de sintomas', 'Symptom timeline'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    _Timeline(reports: reports),
+                  ],
                   const SizedBox(height: 18),
                   Text(l.pick('Histórico', 'History'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
@@ -664,27 +674,121 @@ class HistoryStrip extends StatelessWidget {
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PatientScreen(patientId: patient.id))),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Row(children: [
-                  const Icon(Icons.history, color: C.primary, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      past.isEmpty
-                          ? l.pick('${patient.name} · primeira vez', '${patient.name} · first visit')
-                          : l.pick(
-                              '${patient.name} · ${past.length} registo(s) anterior(es), último a ${formatDate(past.first.createdAt)}: ${past.first.summary()}',
-                              '${patient.name} · ${past.length} earlier record(s), last on ${formatDate(past.first.createdAt)}: ${past.first.summary()}'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    const Icon(Icons.history, color: C.primary, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        past.isEmpty
+                            ? l.pick('${patient.name} · primeira vez', '${patient.name} · first visit')
+                            : l.pick(
+                                '${patient.name} · ${past.length} registo(s) anterior(es), último a ${formatDate(past.first.createdAt)}: ${past.first.summary()}',
+                                '${patient.name} · ${past.length} earlier record(s), last on ${formatDate(past.first.createdAt)}: ${past.first.summary()}'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
                     ),
-                  ),
-                  Text(l.pick('Histórico', 'History'), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
-                  const Icon(Icons.chevron_right, color: C.primary, size: 18),
+                    Text(l.pick('Histórico', 'History'), style: const TextStyle(color: C.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                    const Icon(Icons.chevron_right, color: C.primary, size: 18),
+                  ]),
+                  // The pre-visit being looked at counts: it may be what completes the pattern.
+                  if (Records.instance.patternFor(patient.id) case final alert?) ...[
+                    const SizedBox(height: 8),
+                    PatternCard(alert: alert, compact: true),
+                  ],
                 ]),
               ),
             ),
           );
         },
       );
+}
+
+/// Complaints that keep coming back, or keep crossing body systems, across
+/// this patient's visits: the story no single visit shows.
+class PatternCard extends StatelessWidget {
+  const PatternCard({super.key, required this.alert, this.compact = false});
+  final PatternAlert alert;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.lang;
+    return Container(
+      padding: EdgeInsets.all(compact ? 10 : 14),
+      decoration: BoxDecoration(
+        color: C.urgent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: C.urgent),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.timeline, color: C.urgent, size: compact ? 18 : 22),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text.rich(TextSpan(children: [
+            TextSpan(
+                text: '${l.pick('Padrão ao longo do tempo', 'Pattern over time')}: ',
+                style: const TextStyle(fontWeight: FontWeight.w800, color: C.urgent)),
+            TextSpan(text: alert.text(l)),
+          ]), style: TextStyle(fontSize: compact ? 12.5 : 14, height: 1.35)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Every visit's complaints, newest first, each with its body system, so the
+/// clinician sees the whole story at a glance.
+class _Timeline extends StatelessWidget {
+  const _Timeline({required this.reports});
+  final List<ClinicalReport> reports;
+
+  static const _palette = <BodySystem, Color>{
+    BodySystem.cardiovascular: Color(0xFFB3261E),
+    BodySystem.neurological: Color(0xFF6750A4),
+    BodySystem.respiratory: Color(0xFF00658E),
+    BodySystem.digestive: Color(0xFF8B5000),
+    BodySystem.urinary: Color(0xFF006A60),
+    BodySystem.musculoskeletal: Color(0xFF3B6939),
+    BodySystem.skin: Color(0xFFA0306A),
+    BodySystem.general: Color(0xFF5F6368),
+    BodySystem.mental: Color(0xFF7D5260),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.lang;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final r in reports.where((r) => r.coded.isNotEmpty))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(
+              width: 92,
+              child: Text(formatDate(r.createdAt), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            ),
+            Expanded(
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final c in r.coded.where((c) => c.present))
+                  if (systemOf(c.conceptId) case final s?)
+                    Tooltip(
+                      message: s.label(l),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _palette[s]!.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: _palette[s]!.withValues(alpha: 0.5)),
+                        ),
+                        child: Text(conceptsById[c.conceptId]!.label(l), style: TextStyle(fontSize: 12.5, color: _palette[s])),
+                      ),
+                    ),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
+  }
 }

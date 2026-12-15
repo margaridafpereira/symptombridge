@@ -55,6 +55,15 @@ void main() {
     expect(find.text('Nova consulta'), findsNothing);
   });
 
+  testWidgets('the demo button signs the clinician in with one tap', (tester) async {
+    await phone(tester, const SymptomBridgeApp());
+    await tester.tap(find.text('Área do profissional de saúde'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Demonstração: entrar com o código'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nova consulta'), findsOneWidget);
+  });
+
   testWidgets('consultation: a cardiac story raises the red flag on the clinician panel', (tester) async {
     final session = Session();
     await phone(tester, ConsultScreen(session: session), size: const Size(2400, 1600));
@@ -323,15 +332,15 @@ void main() {
 
   test('inbox: pre-visits waiting survive a page reload', () {
     loadDemo(Lang.pt);
-    expect(Inbox.instance.items.length, 4);
+    expect(Inbox.instance.items.length, 5);
     Inbox.instance.reloadForTest();
     final again = Inbox.instance.items;
-    expect(again.length, 4);
+    expect(again.length, 5);
     expect(again.first.emergency, isTrue);
     expect(again.first.patient?.name, 'Maria Santos');
     Inbox.instance.remove(again.last);
     Inbox.instance.reloadForTest();
-    expect(Inbox.instance.items.length, 3, reason: 'archiving is kept too');
+    expect(Inbox.instance.items.length, 4, reason: 'archiving is kept too');
   });
 
   test('back pain: a physiotherapy case gets exercise, cauda equina gets an emergency and no exercise', () {
@@ -384,6 +393,28 @@ void main() {
     s.dispose();
   });
 
+  test('demo: Inês, thirteen months of scattered complaints, raises a pattern over time', () {
+    loadDemo(Lang.pt);
+    final ines = Records.instance.patients.firstWhere((p) => p.name == 'Inês Ferreira');
+    final alert = Records.instance.patternFor(ines.id);
+    expect(alert, isNotNull);
+    expect(alert!.visits, 5);
+    expect(alert.systems.length, greaterThanOrEqualTo(3));
+    expect(alert.recurring.map((c) => c.id), containsAll(['fatigue', 'headache']));
+    final carlos = Records.instance.patients.firstWhere((p) => p.name == 'Carlos Mendes');
+    expect(Records.instance.patternFor(carlos.id), isNull, reason: 'two visits for one problem is not a pattern');
+  });
+
+  testWidgets('the patient screen shows the timeline and the pattern', (tester) async {
+    loadDemo(Lang.pt);
+    final ines = Records.instance.patients.firstWhere((p) => p.name == 'Inês Ferreira');
+    await phone(tester, PatientScreen(patientId: ines.id), size: const Size(2400, 6000));
+    await tester.pump();
+    expect(find.textContaining('Padrão ao longo do tempo', findRichText: true), findsOneWidget);
+    expect(find.text('Linha do tempo de sintomas'), findsOneWidget);
+    expect(find.text('Manchas na pele'), findsOneWidget);
+  });
+
   test('pre-visit questions agree with a woman in Portuguese', () {
     final light = conceptsById['photophobia']!;
     expect(light.ask(Lang.pt, sex: Sex.female), 'A luz incomoda-a?');
@@ -394,8 +425,8 @@ void main() {
   test('demo: made-up patients with history and three pre-visits waiting, loaded once', () {
     loadDemo(Lang.pt);
     loadDemo(Lang.pt);
-    expect(Records.instance.patients.length, 5);
-    expect(Inbox.instance.items.length, 4);
+    expect(Records.instance.patients.length, 6);
+    expect(Inbox.instance.items.length, 5);
     expect(Inbox.instance.items.first.emergency, isTrue, reason: 'the emergency comes first');
     final carlos = Records.instance.patients.firstWhere((p) => p.name == 'Carlos Mendes');
     expect(Records.instance.reportsFor(carlos.id).length, 2);

@@ -105,6 +105,39 @@ void loadDemo(Lang l) {
     l.pick('Doente: Não.', 'Patient: No.'),
   ]), ago(minutes: 25));
 
+  // Inês: thirteen months of complaints that seem unrelated, one visit at a
+  // time (tired and aching, headaches, a rash and a swollen knee, tired
+  // again), and now confusion. No single visit is alarming; the story is.
+  final ines = Records.instance.findOrCreate(name: 'Inês Ferreira', healthNumber: '900000007', birthYear: 1992);
+  report('ines-1', ines, ReportKind.consultation, l.pick(
+    'Médico: O que a traz cá?\nDoente: Ando muito cansada e com dores no corpo há umas semanas.',
+    "Doctor: What brings you in?\nPatient: I've been very tired and aching all over for a few weeks.",
+  ), ago(days: 395),
+      assessment: l.pick('Exame sem alterações. Provável quadro viral.', 'Normal examination. Probably viral.'),
+      plan: l.pick('Repouso; voltar se persistir.', 'Rest; come back if it persists.'));
+  report('ines-2', ines, ReportKind.consultation, l.pick(
+    'Médico: O que a traz cá?\nDoente: Tenho dor de cabeça quase todos os dias e tonturas.',
+    'Doctor: What brings you in?\nPatient: I have a headache almost every day, and dizziness.',
+  ), ago(days: 275),
+      assessment: l.pick('Exame neurológico normal. Cefaleia de tensão.', 'Normal neurological examination. Tension-type headache.'),
+      plan: l.pick('Paracetamol em SOS.', 'Paracetamol as needed.'));
+  report('ines-3', ines, ReportKind.consultation, l.pick(
+    'Médico: O que a traz cá?\nDoente: Apareceram-me manchas vermelhas na pele e dói-me o joelho, está inchado.',
+    'Doctor: What brings you in?\nPatient: I have a red rash and my knee hurts, the knee is swollen.',
+  ), ago(days: 150),
+      assessment: l.pick('Dermatite. Gonalgia.', 'Dermatitis. Knee pain.'),
+      plan: l.pick('Creme hidratante; anti-inflamatório tópico.', 'Moisturiser; topical anti-inflammatory.'));
+  report('ines-4', ines, ReportKind.consultation, l.pick(
+    'Médico: Como tem passado?\nDoente: Continuo muito cansada e com dor de cabeça.',
+    "Doctor: How have you been?\nPatient: I'm still very tired and I have a headache.",
+  ), ago(days: 60),
+      assessment: l.pick('Sem alterações ao exame.', 'Normal examination.'),
+      plan: l.pick('Análises de rotina.', 'Routine blood tests.'));
+  waiting('ines-5', ines, intake(woman, 34, [
+    l.pick('Doente: Tenho andado confusa, esqueço-me das coisas, e continuo com dor de cabeça e muito cansada.',
+        "Patient: I've been confused, I keep forgetting things, and I still have a headache and I'm very tired."),
+  ]), ago(minutes: 12));
+
   // Carlos: two visits, nothing waiting: a history to browse.
   report('carlos-1', carlos, ReportKind.consultation, l.pick(
     'Médico: O que o traz cá?\nDoente: Tenho falta de ar quando subo escadas e as pernas inchadas ao fim do dia.\nMédico: Tem falta de ar deitado?\nDoente: Às vezes tenho de dormir com duas almofadas.',

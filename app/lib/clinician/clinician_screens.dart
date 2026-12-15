@@ -55,9 +55,9 @@ class _ClinicianSignInState extends State<ClinicianSignIn> {
               const SizedBox(height: 8),
               Text(
                 context.tr(
-                  'Aqui aparecem sinais de alarme e hipóteses clínicas. Numa instituição, a entrada seria '
-                      'com o login institucional.',
-                  'This shows red flags and clinical hypotheses. In a hospital, you would sign in with your '
+                  'Aqui estão os sinais de alarme, as hipóteses e o histórico dos doentes. Num hospital, '
+                      'entraria com a sua conta institucional.',
+                  "Red flags, hypotheses and patient history live here. In a hospital, you'd sign in with your "
                       'institutional account.',
                 ),
                 textAlign: TextAlign.center,
@@ -80,15 +80,15 @@ class _ClinicianSignInState extends State<ClinicianSignIn> {
               const SizedBox(height: 14),
               FilledButton(onPressed: _submit, child: Text(context.tr('Entrar', 'Sign in'))),
               const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: C.line)),
-                child: Text(
-                  context.tr('Demonstração: o código é ${ClinicianAccess.demoCode}.',
-                      'Demo: the code is ${ClinicianAccess.demoCode}.'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: C.muted, fontSize: 13),
-                ),
+              // Anyone trying the demo gets in with one tap.
+              OutlinedButton.icon(
+                icon: const Icon(Icons.science_outlined, size: 18),
+                label: Text(context.tr('Demonstração: entrar com o código ${ClinicianAccess.demoCode}',
+                    'Demo: sign in with code ${ClinicianAccess.demoCode}')),
+                onPressed: () {
+                  _code.text = ClinicianAccess.demoCode;
+                  _submit();
+                },
               ),
             ]),
           ),
