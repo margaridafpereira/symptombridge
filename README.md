@@ -43,10 +43,6 @@ A working prototype, not a medical device. Clinical rules cover the most common 
 - **data protection** for health data: institutional sign-in, encrypted storage, an audit log and processing agreements (this demo keeps everything in the browser);
 - **a stronger model**, evaluated on real-world phrasing.
 
-## How it's tested
-
-Every change runs against fictional clinical cases in Portuguese and English, including a set written on purpose to break it with everyday phrasing ("ficou com a cara à banda" for a stroke, "soares frios" misheard for "suores frios"). That set is where the language model earns its place. The full results, misses included, are in [eval/report.md](eval/report.md).
-
 ## Under the hood
 
 - **Engine** ([engine/](engine)), pure Dart: findings, red flags, hypotheses, tests and treatment, and the pattern over time, from rules and an explicit knowledge base.
