@@ -8,9 +8,9 @@ SymptomBridge captures the patient's story, before the visit or by listening dur
 
 **▶ [Try the demo](https://margaridafpereira.github.io/symptombridge/?demo&lang=en)** (made-up patients, one tap to sign in as a clinician) · [em português](https://margaridafpereira.github.io/symptombridge/?demo)
 
-![SymptomBridge in seven steps: the pre-visit, the clinician's inbox and panel, the pattern over time, the timeline and the report](docs/demo.gif)
+![SymptomBridge end to end: a pre-visit typed in, sent to the doctor, the clinician's panel with a pattern over time, the visit going on, the report and the timeline](docs/walkthrough.gif)
 
-▶ **[Watch the full walkthrough](docs/walkthrough.gif)** (about a minute): a pre-visit typed in, sent to the doctor, the visit going on, the report and the timeline.
+In a hurry? [The seven steps in 25 seconds](docs/demo.gif).
 
 ## Before, during and across visits
 
