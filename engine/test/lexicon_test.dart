@@ -42,4 +42,23 @@ void main() {
     final e = extract(parseTranscript('Médico: Já tossiu sangue?\nDoente: Sim.'));
     expect(e.has('hemoptysis'), isTrue);
   });
+
+  test('"picada" is a sting only when something stung: on its own it is how a pain feels', () {
+    bool sting(String t) => extract(parseTranscript('Doente: $t')).has('allergen');
+    expect(sting('Fui picada por uma abelha e tenho a mão inchada.'), isTrue);
+    expect(sting('Levei uma picada no braço e está vermelho.'), isTrue);
+    expect(sting('Uma vespa picou-me no pescoço.'), isTrue);
+    expect(sting('Tenho uma picada de mosquito que inchou muito.'), isTrue);
+    expect(sting('Dói-me a barriga, é tipo uma picada.'), isFalse);
+    expect(sting('Sinto umas picadas no peito.'), isFalse);
+  });
+
+  test('the answers to "man or woman?" and "how old?" are read as sex and age', () {
+    final e = extract(parseTranscript('Médico: É homem ou mulher?\nDoente: Sou um homem.\nMédico: Que idade tem?\nDoente: Tenho 26 anos.'));
+    expect(e.sex, Sex.male);
+    expect(e.age, 26);
+    expect(e.pregnancyPossible, isFalse);
+    final en = extract(parseTranscript("Doctor: How old are you?\nPatient: I'm 70 years old."), lang: Lang.en);
+    expect(en.age, 70);
+  });
 }

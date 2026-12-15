@@ -152,7 +152,12 @@ const concepts = <Concept>[
     r'(labios|lingua|garganta|cara) .{0,15}(inchad\w*|a inchar|a fechar)', r'garganta a fechar',
   ], askEn: 'Any swelling of lips, tongue or throat?', askPt: 'Tem os lábios, a língua ou a garganta inchados?'),
   Concept('allergen', 'Possible allergen exposure', 'Possível contacto com alergénio', [
-    r'picad[oa]', r'picada', r'depois de comer (marisco|amendoins?|frutos secos)', r'alergi\w*',
+    // A sting, with something that says so: "dói-me tipo picada" on its own
+    // is how a pain feels, not an insect.
+    r'fui picad[oa]', r'levei (uma )?picad(a|ela)',
+    r'picad\w*.{0,25}\b(abelhas?|vespas?|insectos?|insetos?|mosquitos?|melgas?|aranhas?|bichos?|carracas?|alforrecas?|medusas?|peixe-aranha)\b',
+    r'\b(abelhas?|vespas?|insectos?|insetos?|mosquitos?|melgas?|aranhas?|bichos?|carracas?|alforrecas?|medusas?|peixe-aranha)\b.{0,25}pic(ou|aram|ad\w*)',
+    r'depois de comer (marisco|amendoins?|frutos secos)', r'alergi\w*',
   ], kind: Kind.modifier),
 
   // General

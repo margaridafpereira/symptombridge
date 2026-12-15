@@ -252,7 +252,9 @@ async function speak(request, env, ctx, url, cors) {
 async function agentLink(env, reply) {
   if (!env.ELEVENLABS_API_KEY) return reply(500, { error: 'ELEVENLABS_API_KEY is not set' });
   if (!env.ELEVENLABS_AGENT_ID) return reply(500, { error: 'ELEVENLABS_AGENT_ID is not set' });
-  const r = await fetch(`${ELEVEN}/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(env.ELEVENLABS_AGENT_ID)}`, {
+  // The dashboard's address bar shows "agent_…?branchId=…"; only the id counts.
+  const agentId = env.ELEVENLABS_AGENT_ID.trim().split(/[?&#\s]/)[0];
+  const r = await fetch(`${ELEVEN}/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`, {
     headers: { 'xi-api-key': env.ELEVENLABS_API_KEY },
   });
   const body = await r.json().catch(() => ({}));
@@ -331,11 +333,14 @@ const SPOKEN = {
     "Já tossiu sangue?",
     "Notou a cara ou a boca descaída?",
     "Obrigado. O médico vai ver as suas respostas antes de o chamar.",
+    "Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.",
+    "Olá. Antes de começarmos: é homem ou mulher?",
     "Olá. O que o traz cá hoje? Conte-me com as suas palavras.",
     "Ouve um chiar a respirar?",
     "Piora quando respira fundo?",
     "Pode estar grávida?",
     "Por favor, avise já um profissional de saúde. Se estiver em casa, ligue 112.",
+    "Que idade tem?",
     "Sente o coração acelerado?",
     "Tem DPOC?",
     "Tem alguma doença do coração?",
@@ -420,8 +425,10 @@ const SPOKEN = {
     "Does the pain spread to the arm, jaw or neck?",
     "From 0 to 10, how bad is the pain?",
     "Have you been told your heart is weak?",
+    "Hello. Before we start: are you a man or a woman?",
     "Hello. What brings you in today? Tell me in your own words.",
     "How long ago did it start?",
+    "How old are you?",
     "Is it better leaning forward?",
     "Is it the worst headache of your life?",
     "Is it worse when you breathe in deeply?",
@@ -431,7 +438,8 @@ const SPOKEN = {
     "Is your neck stiff?",
     "Please tell a healthcare professional now. If you are at home, call 112.",
     "Runny or blocked nose?",
-    "Thank you. The doctor will read your answers before calling you in."
+    "Thank you. The doctor will read your answers before calling you in.",
+    "Thank you. What brings you in today? Tell me in your own words."
   ]
 };
 // SPOKEN-END

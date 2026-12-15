@@ -11,7 +11,7 @@ The patient describes their symptoms out loud, before the appointment (waiting r
 ## One app, two moments
 
 - **Consultation:** the device sits on the desk and listens. Tap *Doctor* or *Patient* for who is speaking (the browser's speech recognition can't tell voices apart). The clinician's panel updates as they talk, and its suggested questions can be tapped straight into the conversation.
-- **Pre-visit:** in the waiting room or at home, the app interviews the patient: safety questions first (chest pain → does it spread to the arm? any sweating?), then whatever best separates the possibilities. Big yes/no buttons, or answer in your own words. If an emergency red flag fires, the patient is told what to do (alert staff, call 112), never why. At the end, the patient gives their name (and optionally health number and birth year) and *Send to the doctor* opens the same clinician panel.
+- **Pre-visit:** in the waiting room or at home, the app interviews the patient. It starts with man or woman and age, so the questions fit (no pregnancy question for a man or a 70-year-old), then the complaint, then safety questions (chest pain → does it spread to the arm? any sweating?), then whatever best separates the possibilities. Big yes/no buttons, or answer in your own words. If an emergency red flag fires, the patient is told what to do (alert staff, call 112), never why. At the end, the patient gives their name (and optionally health number and birth year) and *Send to the doctor* opens the same clinician panel.
 
 ## Clinical report and patient history
 

@@ -125,6 +125,8 @@ class ClinicalReport {
       complaints: [for (final f in e.present) withWords(f)],
       denied: [for (final f in e.absent) f.concept.label(l)],
       facts: [
+        if (e.sex != null)
+          (l.pick('Sexo referido', 'Stated sex'), e.sex == Sex.male ? l.pick('Masculino', 'Male') : l.pick('Feminino', 'Female')),
         if (e.age != null) (l.pick('Idade referida', 'Stated age'), l.pick('${e.age} anos', '${e.age} years')),
         if (e.temperature != null) (l.pick('Temperatura', 'Temperature'), '${e.temperature!.toStringAsFixed(1)} °C'),
         if (e.severity != null) (l.pick('Dor', 'Pain'), '${e.severity}/10'),

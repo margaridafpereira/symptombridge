@@ -6,6 +6,31 @@ import 'package:symptom_engine/symptom_engine.dart';
 String openingQuestion(Lang l) =>
     l.pick('Olá. O que o traz cá hoje? Conte-me com as suas palavras.', 'Hello. What brings you in today? Tell me in your own words.');
 
+/// Asked before anything else, so the questions fit the patient (no
+/// pregnancy question for a man or a 70-year-old).
+String sexQuestion(Lang l) => l.pick('Olá. Antes de começarmos: é homem ou mulher?', 'Hello. Before we start: are you a man or a woman?');
+
+String ageQuestion(Lang l) => l.pick('Que idade tem?', 'How old are you?');
+
+/// The opening question once the patient has said who they are.
+String complaintQuestion(Lang l) =>
+    l.pick('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.', 'Thank you. What brings you in today? Tell me in your own words.');
+
+/// The buttons for [sexQuestion]: the label and the sentence it adds to the
+/// conversation, in the words the engine reads.
+List<(String, String)> sexChoices(Lang l) => [
+      (l.pick('Homem', 'Man'), l.pick('Sou um homem.', "I'm a man.")),
+      (l.pick('Mulher', 'Woman'), l.pick('Sou uma mulher.', "I'm a woman.")),
+      (l.pick('Prefiro não dizer', "I'd rather not say"), l.pick('Prefiro não dizer.', "I'd rather not say.")),
+    ];
+
+/// "26" on its own becomes "Tenho 26 anos.", which the engine reads as an age.
+String ageAnswer(String text, Lang l) {
+  final n = int.tryParse(text.trim());
+  if (n == null || n < 0 || n > 120) return text;
+  return l.pick('Tenho $n anos.', "I'm $n years old.");
+}
+
 String durationQuestion(Lang l) => l.pick('Há quanto tempo começou?', 'How long ago did it start?');
 
 String severityQuestion(Lang l) => l.pick('De 0 a 10, quanto lhe dói?', 'From 0 to 10, how bad is the pain?');
@@ -19,6 +44,9 @@ String thanksMessage(Lang l) =>
 /// What the Worker may turn into speech, per language.
 List<String> spokenTexts(Lang l) => {
       openingQuestion(l),
+      sexQuestion(l),
+      ageQuestion(l),
+      complaintQuestion(l),
       durationQuestion(l),
       severityQuestion(l),
       emergencyMessage(l),

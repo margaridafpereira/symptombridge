@@ -25,3 +25,8 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
+      # The browser-only code (dart:js_interop) is compiled only here, and some
+      # mistakes in it pass analyze and the VM tests.
+      - name: Web build
+        working-directory: app
+        run: flutter build web --release --base-href /symptombridge/

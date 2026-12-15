@@ -25,13 +25,24 @@ const _screening = {
 
 /// The question the app asks next and whether yes/no buttons fit it.
 class _Question {
-  const _Question(this.text, {this.concept, this.yesNo = true});
+  const _Question(this.text, {this.concept, this.yesNo = true, this.choices, this.age = false});
   final String text;
   final String? concept;
   final bool yesNo;
+
+  /// Buttons other than yes/no: the label and what it adds to the conversation.
+  final List<(String, String)>? choices;
+
+  /// A bare number answers it ("26").
+  final bool age;
 }
 
-_Question _opening(Lang l) => _Question(openingQuestion(l), yesNo: false);
+/// Who the patient is comes first, so the questions after fit them.
+_Question _sex(Lang l) => _Question(sexQuestion(l), yesNo: false, choices: sexChoices(l));
+List<_Question> _afterSex(Lang l) => [
+      _Question(ageQuestion(l), yesNo: false, age: true),
+      _Question(complaintQuestion(l), yesNo: false),
+    ];
 const _maxQuestions = 8;
 
 /// Pre-visit interview: the patient answers a few questions by voice or by
@@ -66,7 +77,10 @@ class _IntakeScreenState extends State<IntakeScreen> {
   String _heard = '';
   static const _pauseToFinish = Duration(milliseconds: 1800);
   final _asked = <String>{};
-  late _Question? _current = _opening(_session.lang);
+  late _Question? _current = _sex(_session.lang);
+
+  /// The introductory questions still to ask, before the engine takes over.
+  late final _intro = _afterSex(_session.lang);
   int _count = 0;
   bool _listening = false;
   bool _askedDuration = false, _askedSeverity = false;
@@ -96,17 +110,22 @@ class _IntakeScreenState extends State<IntakeScreen> {
   void _answer(String text, {bool byVoice = false}) {
     if (text.trim().isEmpty) return;
     _byVoice = byVoice;
-    _session.add(Speaker.patient, text);
+    _session.add(Speaker.patient, (_current?.age ?? false) ? ageAnswer(text, _session.lang) : text);
     _input.clear();
     _next();
   }
 
   void _next() {
-    final q = _count >= _maxQuestions ? null : _choose(_session.assessment.extraction, _session.assessment.hypotheses);
+    final intro = _intro.isNotEmpty;
+    final q = intro
+        ? _intro.removeAt(0)
+        : _count >= _maxQuestions
+            ? null
+            : _choose(_session.assessment.extraction, _session.assessment.hypotheses);
     setState(() {
       _current = q;
       if (q != null) {
-        _count++;
+        if (!intro) _count++;
         if (q.concept != null) _asked.add(q.concept!);
         _session.add(Speaker.clinician, q.text);
       }
@@ -162,7 +181,10 @@ class _IntakeScreenState extends State<IntakeScreen> {
       if (!mounted) return;
       setState(() {
         _agentOn = false;
-        _current = _opening(l);
+        _current = _sex(l);
+        _intro
+          ..clear()
+          ..addAll(_afterSex(l));
       });
       _session.add(Speaker.clinician, _current!.text);
       _toast(l.pick('Não foi possível iniciar o assistente de voz: $e', 'Could not start the voice assistant: $e'));
@@ -322,6 +344,19 @@ class _IntakeScreenState extends State<IntakeScreen> {
                               ),
                             ])
                           : Column(children: [
+                              if (q.choices case final choices?) ...[
+                                Row(children: [
+                                  for (final (i, (label, answer)) in choices.indexed) ...[
+                                    Expanded(
+                                      child: i < 2
+                                          ? FilledButton(onPressed: () => _answer(answer), child: Text(label, textAlign: TextAlign.center))
+                                          : OutlinedButton(onPressed: () => _answer(answer), child: Text(label, textAlign: TextAlign.center)),
+                                    ),
+                                    if (i < choices.length - 1) const SizedBox(width: 8),
+                                  ],
+                                ]),
+                                const SizedBox(height: 10),
+                              ],
                               if (q.yesNo)
                                 Row(children: [
                                   for (final (i, label, answer) in [
@@ -342,12 +377,15 @@ class _IntakeScreenState extends State<IntakeScreen> {
                                 Expanded(
                                   child: TextField(
                                     controller: _input,
+                                    keyboardType: q.age ? TextInputType.number : null,
                                     textInputAction: TextInputAction.send,
                                     onSubmitted: _answer,
                                     decoration: InputDecoration(
-                                      hintText: q.yesNo
-                                          ? l.pick('Ou responda por palavras…', 'Or answer in your own words…')
-                                          : l.pick('Escreva ou fale…', 'Type or speak…'),
+                                      hintText: q.age
+                                          ? l.pick('Escreva a idade, por exemplo 45', 'Type your age, for example 45')
+                                          : q.yesNo || q.choices != null
+                                              ? l.pick('Ou responda por palavras…', 'Or answer in your own words…')
+                                              : l.pick('Escreva ou fale…', 'Type or speak…'),
                                       filled: true,
                                       fillColor: C.background,
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),

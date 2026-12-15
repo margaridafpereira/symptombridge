@@ -21,6 +21,15 @@ Future<void> phone(WidgetTester tester, Widget home, {Size size = const Size(108
   await tester.pumpWidget(LangScope(child: MaterialApp(theme: buildTheme(), home: home)));
 }
 
+/// The pre-visit's first two questions: man or woman, then age.
+Future<void> introduce(WidgetTester tester, {String sex = 'Mulher', String age = '40'}) async {
+  await tester.tap(find.widgetWithText(FilledButton, sex).hitTestable());
+  await tester.pump();
+  await tester.enterText(find.byType(TextField), age);
+  await tester.testTextInput.receiveAction(TextInputAction.send);
+  await tester.pump();
+}
+
 void main() {
   setUp(() {
     appLang.value = Lang.pt;
@@ -69,6 +78,9 @@ void main() {
   testWidgets('pre-visit: chest pain asks the safety question first, and an emergency tells the patient what to do, not why',
       (tester) async {
     await phone(tester, const IntakeScreen());
+    expect(find.text('Olá. Antes de começarmos: é homem ou mulher?'), findsOneWidget);
+    await introduce(tester);
+    expect(find.text('Obrigado. O que o traz cá hoje? Conte-me com as suas palavras.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Tenho um aperto no peito.');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pump();
@@ -83,7 +95,8 @@ void main() {
 
   testWidgets('pre-visit: a man with abdominal pain is not asked whether he could be pregnant', (tester) async {
     await phone(tester, const IntakeScreen());
-    await tester.enterText(find.byType(TextField), 'Sou um homem e tenho dor de barriga.');
+    await introduce(tester, sex: 'Homem', age: '26');
+    await tester.enterText(find.byType(TextField), 'Tenho dor de barriga.');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pump();
     for (var i = 0; i < 6 && find.text('Enviar ao médico').evaluate().isEmpty; i++) {
@@ -99,6 +112,7 @@ void main() {
     await phone(tester, const SymptomBridgeApp());
     await tester.tap(find.text('Começar a pré-consulta'));
     await tester.pumpAndSettle();
+    await introduce(tester);
     await tester.enterText(find.byType(TextField), 'Tenho tosse e o nariz entupido.');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pump();
@@ -247,6 +261,8 @@ void main() {
   testWidgets('English pre-visit: chest pain asks the safety question in English', (tester) async {
     appLang.value = Lang.en;
     await phone(tester, const IntakeScreen());
+    expect(find.textContaining('are you a man or a woman?'), findsOneWidget);
+    await introduce(tester, sex: 'Man', age: '58');
     expect(find.textContaining('What brings you in today?'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'I have a tightness in my chest.');
     await tester.testTextInput.receiveAction(TextInputAction.send);
