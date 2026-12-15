@@ -5,6 +5,7 @@ import 'package:symptom_engine/symptom_engine.dart' show Lang;
 import '../lang.dart';
 import '../session.dart';
 import '../theme.dart';
+import 'fhir.dart';
 import 'files.dart';
 import 'records.dart';
 
@@ -171,6 +172,7 @@ class _ReportScreenState extends State<ReportScreen> {
       hypotheses: _draft.hypotheses,
       tests: _draft.tests,
       treatment: _draft.treatment,
+      coded: _draft.coded,
       assessment: _assessment.text,
       plan: _plan.text,
     );
@@ -604,6 +606,20 @@ class ReportView extends StatelessWidget {
                           'The browser blocked the window. Allow pop-ups for this site.')),
                     ));
                   }
+                },
+              ),
+              IconButton(
+                tooltip: l.pick('Exportar em FHIR (JSON)', 'Export as FHIR (JSON)'),
+                icon: const Icon(Icons.data_object),
+                onPressed: () {
+                  final d = r.createdAt;
+                  final day = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+                  downloadText('relatorio-fhir-$day.json', reportToFhir(r, p), mime: 'application/fhir+json');
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(
+                      content: Text(l.pick('Relatório exportado em FHIR R4 (Bundle de documento).', 'Report exported as FHIR R4 (document Bundle).')),
+                    ));
                 },
               ),
               IconButton(

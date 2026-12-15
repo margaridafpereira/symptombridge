@@ -8,6 +8,7 @@ import 'package:symptombridge/clinician/access.dart';
 import 'package:symptombridge/clinician/demo.dart';
 import 'package:symptombridge/lang.dart';
 import 'package:symptombridge/main.dart';
+import 'package:symptombridge/records/fhir.dart';
 import 'package:symptombridge/records/files_stub.dart' as files;
 import 'package:symptombridge/records/records.dart';
 import 'package:symptombridge/records/records_screens.dart';
@@ -349,6 +350,38 @@ void main() {
     expect(c.treatment, isEmpty, reason: 'no exercise programme in an emergency');
     simple.dispose();
     ce.dispose();
+  });
+
+  test('FHIR: a report exports as a document Bundle with SNOMED-coded findings, flags and provisional hypotheses', () {
+    final p = Records.instance.findOrCreate(name: 'Maria Santos', healthNumber: '900000001', birthYear: 1958);
+    final s = Session(rulesOnly: true)
+      ..load('Doente: Tenho um aperto no peito que vai para o braço esquerdo.\nMédico: Tem febre?\nDoente: Não.');
+    final r = ClinicalReport.fromSession(s, patientId: p.id, kind: ReportKind.consultation, plan: 'ECG <já>.');
+    final back = ClinicalReport.fromJson(jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>);
+    final bundle = jsonDecode(reportToFhir(back, p)) as Map<String, dynamic>;
+
+    expect(bundle['resourceType'], 'Bundle');
+    expect(bundle['type'], 'document');
+    final resources = [for (final e in bundle['entry'] as List) (e as Map)['resource'] as Map];
+    expect(resources.first['resourceType'], 'Composition', reason: 'a document Bundle starts with its Composition');
+    for (final e in bundle['entry'] as List) {
+      expect((e as Map)['fullUrl'], matches(RegExp(r'^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    }
+    final patient = resources.firstWhere((x) => x['resourceType'] == 'Patient');
+    expect(patient['birthDate'], '1958');
+
+    final observations = resources.where((x) => x['resourceType'] == 'Observation').toList();
+    final chest = observations.firstWhere((o) => (o['code'] as Map)['text'] == 'Dor no peito');
+    expect(((chest['code'] as Map)['coding'] as List).first['system'], 'http://snomed.info/sct');
+    expect(((chest['valueCodeableConcept'] as Map)['coding'] as List).first['code'], '52101004', reason: 'present');
+    final fever = observations.firstWhere((o) => (o['code'] as Map)['text'] == 'Febre');
+    expect(((fever['valueCodeableConcept'] as Map)['coding'] as List).first['code'], '2667000', reason: 'absent');
+
+    expect(resources.where((x) => x['resourceType'] == 'Flag'), isNotEmpty);
+    final condition = resources.firstWhere((x) => x['resourceType'] == 'Condition');
+    expect(((condition['verificationStatus'] as Map)['coding'] as List).first['code'], 'provisional');
+    expect(reportToFhir(back, p), contains('ECG &lt;já&gt;.'), reason: 'narrative XHTML is escaped');
+    s.dispose();
   });
 
   test('pre-visit questions agree with a woman in Portuguese', () {

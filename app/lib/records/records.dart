@@ -38,6 +38,18 @@ class Patient {
 
 enum ReportKind { preVisit, consultation }
 
+/// One finding as the engine read it, kept for export with its code.
+class CodedFinding {
+  const CodedFinding(this.conceptId, this.present, this.quote);
+  final String conceptId;
+  final bool present;
+  final String quote;
+
+  Map<String, dynamic> toJson() => {'id': conceptId, 'present': present, 'quote': quote};
+  factory CodedFinding.fromJson(Map<String, dynamic> j) =>
+      CodedFinding(j['id'] as String, j['present'] as bool, j['quote'] as String? ?? '');
+}
+
 /// A red flag as it stood when the report was written.
 class ReportFlag {
   const ReportFlag(this.label, this.emergency, this.action);
@@ -68,6 +80,7 @@ class ClinicalReport {
     required this.hypotheses,
     this.tests = const [],
     this.treatment = const [],
+    this.coded = const [],
     this.assessment = '',
     this.plan = '',
   });
@@ -92,6 +105,10 @@ class ClinicalReport {
   /// No usual treatment when an emergency red flag was up.
   final List<String> tests;
   final List<String> treatment;
+
+  /// Each finding as the engine knows it (concept id, present or denied, the
+  /// patient's words), for exporting with codes. Empty in older reports.
+  final List<CodedFinding> coded;
 
   /// Written by the clinician.
   final String assessment;
@@ -144,6 +161,7 @@ class ClinicalReport {
         for (final f in a.redFlags) ReportFlag(f.label(l), f.urgency == Urgency.emergency, l.pick(f.actionPt, f.actionEn)),
       ],
       hypotheses: [for (final h in a.hypotheses) h.condition.label(l)],
+      coded: [for (final f in e.findings.values) CodedFinding(f.concept.id, f.present, f.evidence)],
       tests: {
         for (final h in a.hypotheses.take(3)) ...?workupFor(h.condition)?.tests(l),
       }.toList(),
@@ -171,6 +189,7 @@ class ClinicalReport {
         hypotheses: hypotheses,
         tests: tests,
         treatment: treatment,
+        coded: coded,
         assessment: assessment ?? this.assessment,
         plan: plan ?? this.plan,
       );
@@ -267,6 +286,7 @@ ${text(l.pick('Transcrição', 'Transcript'), transcript)}
         'hypotheses': hypotheses,
         'tests': tests,
         'treatment': treatment,
+        'coded': [for (final c in coded) c.toJson()],
         'assessment': assessment,
         'plan': plan,
       };
@@ -286,6 +306,7 @@ ${text(l.pick('Transcrição', 'Transcript'), transcript)}
         // Reports saved before these existed have none.
         tests: (j['tests'] as List? ?? const []).cast<String>(),
         treatment: (j['treatment'] as List? ?? const []).cast<String>(),
+        coded: [for (final c in j['coded'] as List? ?? const []) CodedFinding.fromJson(c as Map<String, dynamic>)],
         assessment: j['assessment'] as String? ?? '',
         plan: j['plan'] as String? ?? '',
       );
