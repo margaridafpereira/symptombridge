@@ -30,8 +30,8 @@ SymptomBridge captures the patient's story, before the visit or by listening dur
 ## Try it in two minutes
 
 1. Open the [demo](https://margaridafpereira.github.io/symptombridge/?demo&lang=en) and tap **Demo: sign in**.
-2. Open **Inês Ferreira**: thirteen months of scattered complaints, and the pattern over time at the top of the panel.
-3. Tap **History** to see her timeline, then open a report and export it as FHIR.
+2. Open any patient waiting. Emergencies come first; **Inês Ferreira** shows the pattern over time, after thirteen months of scattered complaints.
+3. Tap **History** to see the patient's timeline, then open a report and export it as FHIR.
 4. Back on the home screen, start a pre-visit, or tap **Demo** to watch a made-up patient answer by themselves.
 
 ## Where it stands
