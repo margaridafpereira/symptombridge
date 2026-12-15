@@ -2,6 +2,10 @@
 // suite: run it on purpose with
 //   flutter test screenshots/demo_screens_test.dart
 // then build the GIF with screenshots/make_gif.py.
+//
+// It lives outside test/ so CI doesn't run it, which the analyzer doesn't
+// count as a test: it may still reset the stores between runs.
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:io';
 import 'dart:ui' as ui;
 
