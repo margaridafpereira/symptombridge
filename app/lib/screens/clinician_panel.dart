@@ -339,12 +339,14 @@ class _ModelWorkupState extends State<_ModelWorkup> {
       if (mounted) setState(() => _notes = notes);
     } catch (e) {
       final text = '$e';
-      final busy = text.contains('503') || text.contains('429') || text.contains('quota');
-      if (mounted) {
-        setState(() => _error = l.pick(
-            busy ? 'O modelo está sobrecarregado ou sem quota. Tente daqui a pouco.' : 'O modelo não respondeu.',
-            busy ? 'The model is overloaded or out of quota. Try again shortly.' : "The model didn't answer."));
-      }
+      // Kept as a kind and worded in build(), in the language on screen.
+      final kind = text.contains('503') || text.contains('429') || text.contains('quota') || text.contains('no answer')
+          ? 'busy'
+          // A Worker from before /workup treats it as a transcript request.
+          : text.contains('bad concept list') || text.contains('404')
+              ? 'old'
+              : 'other';
+      if (mounted) setState(() => _error = kind);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -383,7 +385,17 @@ class _ModelWorkupState extends State<_ModelWorkup> {
             'O Gemini adapta exames e tratamento a este doente (idade, sexo, gravidez, outras doenças, alergias). Gasta um pedido à quota.',
             'Gemini adapts tests and treatment to this patient (age, sex, pregnancy, other illnesses, allergies). Uses one request from the quota.',
           )),
-        if (_error != null) Text(_error!, style: const TextStyle(color: C.urgent, fontSize: 13)),
+        if (_error != null)
+          Text(
+            switch (_error) {
+              'busy' => l.pick('O modelo está sobrecarregado ou sem quota. Tente daqui a pouco.',
+                  'The model is overloaded or out of quota. Try again shortly.'),
+              'old' => l.pick('O serviço do modelo ainda não tem esta função: falta publicar a versão nova do Worker.',
+                  "The model service doesn't have this yet: the new Worker version needs deploying."),
+              _ => l.pick('O modelo não respondeu. Tente de novo.', "The model didn't answer. Try again."),
+            },
+            style: const TextStyle(color: C.urgent, fontSize: 13),
+          ),
         if (notes != null && notes.isEmpty) _Muted(l.pick('Nada de específico a acrescentar.', 'Nothing specific to add.')),
         if (notes != null)
           for (final n in notes)
