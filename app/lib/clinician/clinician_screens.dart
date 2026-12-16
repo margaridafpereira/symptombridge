@@ -6,6 +6,7 @@ import '../records/audit.dart';
 import '../records/records.dart';
 import '../records/records_screens.dart';
 import '../screens/consult_screen.dart';
+import '../screens/home.dart';
 import '../theme.dart';
 import 'access.dart';
 import 'demo.dart';
@@ -123,7 +124,10 @@ class ClinicianHome extends StatelessWidget {
               label: Text(context.tr('Sair', 'Sign out')),
               onPressed: () {
                 ClinicianAccess.instance.signOut();
-                Navigator.popUntil(context, (r) => r.isFirst);
+                // Back to the home screen whatever came before: opened with
+                // ?demo, the clinician area is the first screen, so popping
+                // to it would leave the clinician's screen on display.
+                Navigator.pushAndRemoveUntil(context, MaterialPageRoute<void>(builder: (_) => const HomeScreen()), (_) => false);
               },
             ),
           ],

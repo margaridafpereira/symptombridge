@@ -67,6 +67,17 @@ void main() {
     expect(find.text('Nova consulta'), findsOneWidget);
   });
 
+  testWidgets('signing out leaves the clinician area for the home screen, even when the demo opened straight into it', (tester) async {
+    ClinicianAccess.instance.signInAs(familyDoctor);
+    // As with ?demo: the clinician area is the first and only screen.
+    await phone(tester, const ClinicianHome());
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
+    expect(ClinicianAccess.instance.signedIn, isFalse);
+    expect(find.text('Começar a pré-consulta'), findsOneWidget);
+    expect(find.text('Nova consulta'), findsNothing);
+  });
+
   testWidgets('consultation: a cardiac story raises the red flag on the clinician panel', (tester) async {
     final session = Session();
     // Tall enough for the whole panel: the patient's story now sits above the hypotheses.
