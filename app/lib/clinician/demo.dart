@@ -18,10 +18,13 @@ void loadDemo(Lang l) {
   final k = _Kit(l);
   final ago = k.ago, intake = k.intake, report = k.report, waiting = k.waiting, man = k.man, woman = k.woman;
 
-  final maria = Records.instance.findOrCreate(name: 'Maria Santos', healthNumber: '900000001', birthYear: 1958);
-  final joao = Records.instance.findOrCreate(name: 'João Silva', healthNumber: '900000002', birthYear: 1981);
-  final rita = Records.instance.findOrCreate(name: 'Rita Costa', healthNumber: '900000003', birthYear: 1997);
-  final carlos = Records.instance.findOrCreate(name: 'Carlos Mendes', healthNumber: '900000004', birthYear: 1950);
+  // Who looks after whom: the family doctor sees everyone here; the
+  // rheumatologist only the patients referred to her colleague's clinic.
+  Patient team(Patient p, List<String> ids) => Records.instance.setCareTeam(p.id, ids);
+  final maria = team(Records.instance.findOrCreate(name: 'Maria Santos', healthNumber: '900000001', birthYear: 1958), [familyDoctor.id]);
+  final joao = team(Records.instance.findOrCreate(name: 'João Silva', healthNumber: '900000002', birthYear: 1981), [familyDoctor.id]);
+  final rita = team(Records.instance.findOrCreate(name: 'Rita Costa', healthNumber: '900000003', birthYear: 1997), [familyDoctor.id]);
+  final carlos = team(Records.instance.findOrCreate(name: 'Carlos Mendes', healthNumber: '900000004', birthYear: 1950), [familyDoctor.id]);
 
   // Maria: pneumonia three weeks ago; today, chest pain with cold sweats.
   report('maria-1', maria, ReportKind.consultation, l.pick(
@@ -76,7 +79,7 @@ void loadDemo(Lang l) {
   ]), ago(minutes: 9));
 
   // Pedro: back pain down one leg, no red flags: a case for physiotherapy.
-  final pedro = Records.instance.findOrCreate(name: 'Pedro Alves', healthNumber: '900000005', birthYear: 1984);
+  final pedro = team(Records.instance.findOrCreate(name: 'Pedro Alves', healthNumber: '900000005', birthYear: 1984), [familyDoctor.id]);
   waiting('pedro-1', pedro, intake(man, 42, [
     l.pick('Doente: Tenho dor nas costas há duas semanas, desde que carreguei umas caixas. A dor desce pela perna direita.',
         "Patient: I've had back pain for two weeks, since I lifted some boxes. The pain goes down my right leg."),
@@ -93,7 +96,7 @@ void loadDemo(Lang l) {
   // Inês: thirteen months of complaints that seem unrelated, one visit at a
   // time (tired and aching, headaches, a rash and a swollen knee, tired
   // again), and now confusion. No single visit is alarming; the story is.
-  final ines = Records.instance.findOrCreate(name: 'Inês Ferreira', healthNumber: '900000007', birthYear: 1992);
+  final ines = team(Records.instance.findOrCreate(name: 'Inês Ferreira', healthNumber: '900000007', birthYear: 1992), [familyDoctor.id, rheumatologist.id]);
   report('ines-1', ines, ReportKind.consultation, l.pick(
     'Médico: O que a traz cá?\nDoente: Ando muito cansada e com dores no corpo há umas semanas.',
     "Doctor: What brings you in?\nPatient: I've been very tired and aching all over for a few weeks.",
@@ -125,7 +128,7 @@ void loadDemo(Lang l) {
 
   // Sara: stomach pain and diarrhoea that keep coming back, and now weight
   // loss: three visits to browse, the pattern in her history.
-  final sara = Records.instance.findOrCreate(name: 'Sara Lopes', healthNumber: '900000008', birthYear: 1998);
+  final sara = team(Records.instance.findOrCreate(name: 'Sara Lopes', healthNumber: '900000008', birthYear: 1998), [familyDoctor.id]);
   report('sara-1', sara, ReportKind.consultation, l.pick(
     'Médico: O que a traz cá?\nDoente: Tenho dor de barriga e diarreia há duas semanas.',
     "Doctor: What brings you in?\nPatient: I've had stomach pain and diarrhoea for two weeks.",
@@ -224,7 +227,7 @@ class _Kit {
 
   /// A patient whose only record is a pre-visit waiting now.
   void simple(String id, String name, String number, int born, {required bool female, required int minutesAgo, required String pt, required String en}) {
-    final p = Records.instance.findOrCreate(name: name, healthNumber: number, birthYear: born);
+    final p = Records.instance.setCareTeam(Records.instance.findOrCreate(name: name, healthNumber: number, birthYear: born).id, [familyDoctor.id]);
     waiting(id, p, intake(female ? woman : man, now.year - born, [l.pick('Doente: $pt', 'Patient: $en')]), ago(minutes: minutesAgo));
   }
 }
@@ -245,7 +248,8 @@ final _extras = <_Extra>[
       en: "It burns when I pee and I've been peeing a lot since yesterday.")),
   _Extra('Carla Mota', '900000017', (k) {
     final l = k.l;
-    final p = Records.instance.findOrCreate(name: 'Carla Mota', healthNumber: '900000017', birthYear: 1980);
+    final p = Records.instance.setCareTeam(
+        Records.instance.findOrCreate(name: 'Carla Mota', healthNumber: '900000017', birthYear: 1980).id, [familyDoctor.id]);
     k.report('carla-1', p, ReportKind.consultation, l.pick(
       'Médico: O que a traz cá?\nDoente: Sinto o coração acelerado e ando ansiosa.',
       "Doctor: What brings you in?\nPatient: My heart races and I've been anxious.",

@@ -4,30 +4,71 @@ import 'package:flutter/foundation.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
 import '../records/records.dart';
+import '../records/audit.dart';
 import '../records/storage.dart';
 import '../session.dart';
+import 'team.dart';
 
-/// Who may see the clinician's screen. A real deployment would use the
-/// institution's sign-in (SSO, professional card); this demo uses a code that
-/// is shown on the sign-in page, so anyone evaluating the project can enter.
+export 'team.dart';
+
+/// Who is signed in, and which patients they may see. A real deployment
+/// would use the institution's sign-in (SSO, professional card) and enforce
+/// access on the server; this demo uses made-up clinicians and a code shown
+/// on the sign-in page, and enforces the rule in the browser only.
 class ClinicianAccess extends ChangeNotifier {
   ClinicianAccess._();
   static final instance = ClinicianAccess._();
 
   static const demoCode = '2468';
 
-  bool _signedIn = false;
-  bool get signedIn => _signedIn;
+  Clinician? _current;
+  Clinician? get current => _current;
+  bool get signedIn => _current != null;
 
+  /// Emergency access to every patient, with the reason given. Logged, and
+  /// gone at sign-out.
+  String? _breakGlass;
+  bool get breakGlass => _breakGlass != null;
+
+  /// The code signs in as the family doctor.
   bool signIn(String code) {
-    _signedIn = code.trim() == demoCode;
+    if (code.trim() != demoCode) {
+      _current = null;
+      notifyListeners();
+      return false;
+    }
+    signInAs(familyDoctor);
+    return true;
+  }
+
+  void signInAs(Clinician c) {
+    _current = c;
+    _breakGlass = null;
+    Audit.instance.actor = c.id;
+    Audit.instance.log('sign_in');
     notifyListeners();
-    return _signedIn;
   }
 
   void signOut() {
-    _signedIn = false;
+    if (_current != null) Audit.instance.log('sign_out');
+    _current = null;
+    _breakGlass = null;
+    Audit.instance.actor = 'patient';
     notifyListeners();
+  }
+
+  void startBreakGlass(String reason) {
+    _breakGlass = reason;
+    Audit.instance.log('break_glass', detail: reason);
+    notifyListeners();
+  }
+
+  /// The patient's care team, or anyone during emergency access. Records
+  /// from before care teams existed have none and stay visible.
+  bool canSee(Patient? p) {
+    if (!signedIn) return false;
+    if (p == null || breakGlass || p.careTeam.isEmpty) return true;
+    return p.careTeam.contains(_current!.id);
   }
 }
 

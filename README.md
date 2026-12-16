@@ -30,9 +30,18 @@ In a hurry? [The seven steps in 25 seconds](docs/demo.gif).
 - **Voice first, in European Portuguese and English.** Speech recognition, an ElevenLabs voice agent for the pre-visit, and Scribe to transcribe a whole consultation.
 - **Measured honestly.** It's tested against cases written to break it, and the results are published, misses included.
 
+## Why now
+
+The research of the last few months points the same way:
+
+- **AI is only as good as the story it gets.** In a 2026 study, a large language model recognised primary immunodeficiency in 96 % of histories written by physicians, but in only 33 % when patients described their own symptoms ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC13648762)). Vague, scattered, autoimmune-type complaints are exactly where it fails. SymptomBridge turns the patient's words into a structured story, and keeps it across visits.
+- **AI can spot slow diagnoses earlier.** In *Nature Medicine* (December 2026), an open reasoning model for rare diseases ranked the final diagnosis in its top five before clinicians had documented any suspicion of it in 61 % of retrospective cases, and improved physicians' accuracy in a randomised trial ([RaDaR](https://www.nature.com/articles/s41591-026-04765-0)).
+- **The pre-visit works.** Google tested its conversational AI, AMIE, as a pre-visit history taker: physicians found it helpful to prepare the visit in 33 of 44 cases ([overview](https://glassboxmedicine.com/2026/12/01/bleeding-edge-clinical-ai-agents-avatars-and-replacing-doctors/)). Hospitals in Shanghai already use AI pre-consultation, with doctors required to verify every suggestion ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC13398553/)).
+- **Private, capable models are here.** Google's open MedGemma 2 (December 2026) runs on a single GPU in a hospital's own servers, or on a laptop or phone with no connection at all ([Google](https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/)).
+
 ## Try it in two minutes
 
-1. Open the [demo](https://margaridafpereira.github.io/symptombridge/?demo&lang=en) and tap **Demo: sign in**.
+1. Open the [demo](https://margaridafpereira.github.io/symptombridge/?demo&lang=en) and sign in as the **family doctor**, or as the **rheumatologist**, who only sees the patients in her care.
 2. Open any patient waiting. Emergencies come first; **Inês Ferreira** shows the pattern over time, after thirteen months of scattered complaints.
 3. Tap **History** to see the patient's timeline, then open a report and export it as FHIR.
 4. Back on the home screen, start a pre-visit, or tap **Demo** to watch a made-up patient answer by themselves.
@@ -43,18 +52,34 @@ A working prototype, not a medical device. Clinical rules cover the most common 
 
 ## From prototype to hospital
 
-Health data asks for more than a demo needs. What's already in place, and what a real deployment would add:
+**Everything in this repository is a demo.** The patients are made up, and the clinicians, the access rules and the audit log run in the browser, where anyone with the know-how can bypass them. They show the design, not security. We know what a real deployment needs behind it, and it is laid out below and in [db/schema.sql](db/schema.sql): a server-side database in the EU, institutional sign-in, access enforced by the database itself, an append-only audit log and a model that never sees who the patient is.
 
 | | In the demo today | In a real deployment |
 |---|---|---|
 | **What the AI model sees** | Only the clinical story. Names, health and tax numbers, phones, emails, dates and postcodes are stripped on the device before every model call ([engine/lib/src/privacy.dart](engine/lib/src/privacy.dart)); the rules on the device still read everything. | A model under a data processing agreement, hosted in the EU or in the institution's own cloud, with no training on patient data and no retention. |
 | **Anonymisation** | Identifiers stay off the model, as above. | Pseudonymous patient IDs end to end: the identity lives only in the clinical record. De-identified data for evaluation and improvement. |
-| **Who sees which patient** | A shared demo code. | Institutional single sign-on with two factors. Role-based access: each clinician sees the patients under their care (their service, their appointments), patients only their own data, and emergency "break-glass" access always logged. |
-| **Traceability** | Not recorded. | An audit log of every read, change and export: who, when, which patient. Every model call logged with the model version, the size of the request and its cost, per clinician and per service, with alerts on unusual access. |
-| **Database** | The browser, on one device. | A server-side database in the EU, encrypted at rest and in transit, separated per institution, with backups, retention rules and the GDPR rights (access, correction, erasure). |
+| **Who sees which patient** | Two made-up clinicians, a family doctor and a rheumatologist, each seeing only the patients in their care. Emergency access opens all of them, with a reason, and is logged. Enforced in the browser only. | Institutional single sign-on with two factors. Role-based access: each clinician sees the patients under their care (their service, their appointments), patients only their own data, and emergency "break-glass" access always logged. |
+| **Traceability** | An access log in the app: who opened, saved, printed or exported what, and every call to the AI model with its size, per clinician. Kept in the browser, so it can be cleared. | An audit log of every read, change and export: who, when, which patient. Every model call logged with the model version, the size of the request and its cost, per clinician and per service, with alerts on unusual access. |
+| **Database** | The browser, on one device. The real schema, with access rules and the audit log, is in [db/schema.sql](db/schema.sql). | A server-side database in the EU, encrypted at rest and in transit, separated per institution, with backups, retention rules and the GDPR rights (access, correction, erasure). |
 | **Clinical record** | Reports export as FHIR R4, with SNOMED CT codes. | FHIR APIs into SClínico and hospital systems. |
 | **Regulation** | Not a medical device. | Classification and certification under the EU Medical Device Regulation, a data protection impact assessment, and monitoring after launch. |
-| **The model** | Gemini's free tier. | A stronger clinical model, evaluated on how patients actually talk. |
+| **The model** | Gemini's free tier. | MedGemma 2 inside the institution (see below), evaluated on how patients actually talk. |
+
+## Plans and ideas
+
+**Next: MedGemma 2, so no patient data leaves the hospital.** The model sits behind a single interface ([engine/lib/src/understanding.dart](engine/lib/src/understanding.dart)), so swapping Gemini for MedGemma 2 is one new implementation:
+
+- **in the hospital:** the 26B model on the institution's own servers (one GPU), behind the same Worker-style API;
+- **on the device:** the small E4B model on a tablet in the waiting room, so the pre-visit works offline and nothing leaves it;
+- **both measured** on the same evaluation sets, including the one written to break it, before and after.
+
+**Ideas, still drafts:**
+
+- **A second look when the pattern fires.** When complaints cross body systems over months, ask a rare-disease reasoning model, such as the open RaDaR, for what to rule out, shown apart and marked as a suggestion.
+- **Tests in order of value.** Rank the tests to consider by what they would change and what they cost, as sequential-diagnosis research does ([MAI-DxO](https://ainewsround.com/blog/microsoft-ai-diagnosis-study-mai-dxo-beat-doctors-83-to-36-on-hard-cases-what-it-does-and-doesnt-prove)).
+- **The real database.** [db/schema.sql](db/schema.sql) on a server (for example Supabase in the EU), with the institution's sign-in, so the access rules and the log the demo shows are enforced where they can't be bypassed.
+- **SClínico.** FHIR APIs into the Portuguese national clinical record, so the report lands where the next doctor will read it.
+- **The story in the patient's hands.** A patient view of their own timeline, to bring to any doctor.
 
 ## Under the hood
 

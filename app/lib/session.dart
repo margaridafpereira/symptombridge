@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
 import 'lang.dart';
+import 'records/audit.dart';
 
 /// The Worker that holds the Gemini key. Empty means rules only.
 /// Set at build time: --dart-define=SYMPTOMBRIDGE_API=https://…workers.dev
@@ -107,6 +108,8 @@ class Session extends ChangeNotifier {
     final text = transcript;
     modelRunning = true;
     notifyListeners();
+    // Traced per clinician: what was sent (identifiers already removed) and its size.
+    Audit.instance.log('model_call', detail: '${redactIdentifiers(text).length} characters, identifiers removed');
     final a = await assessWith(text, model, lang: lang);
     if (generation != _generation) return; // a newer line arrived meanwhile
     assessment = a;

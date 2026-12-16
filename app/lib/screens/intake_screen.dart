@@ -6,6 +6,7 @@ import 'package:symptom_engine/symptom_engine.dart';
 
 import '../intake_questions.dart';
 import '../records/records.dart';
+import '../records/audit.dart';
 import '../records/records_screens.dart';
 import '../session.dart';
 import '../speech/speech.dart';
@@ -466,6 +467,7 @@ class _IntakeScreenState extends State<IntakeScreen> {
     if (patient == null || !mounted) return;
     final report = ClinicalReport.fromSession(_session, patientId: patient.id, kind: ReportKind.preVisit);
     Records.instance.saveReport(report);
+    Audit.instance.log('pre_visit_sent', patientId: patient.id);
     _handedOver = true;
     Inbox.instance.add(SentIntake(_session, DateTime.now(), patient: patient, reportId: report.id));
     Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => _SentScreen(lang: _session.lang)));

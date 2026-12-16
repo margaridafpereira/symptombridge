@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:symptom_engine/symptom_engine.dart';
 
 import '../lang.dart';
+import '../records/audit.dart';
 import '../session.dart';
 import '../theme.dart';
 
@@ -343,6 +344,7 @@ class _ModelWorkupState extends State<_ModelWorkup> {
       _busy = true;
       _error = null;
     });
+    Audit.instance.log('model_notes', detail: '${redactIdentifiers(s.transcript).length} characters, identifiers removed');
     try {
       final notes = await askWorkupNotes(
         Uri.parse(workerUrl),

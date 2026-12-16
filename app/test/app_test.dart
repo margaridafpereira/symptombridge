@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:symptom_engine/symptom_engine.dart' show Lang, Sex, conceptsById;
 import 'package:symptombridge/intake_questions.dart';
 import 'package:symptombridge/clinician/access.dart';
+import 'package:symptombridge/clinician/clinician_screens.dart';
 import 'package:symptombridge/clinician/demo.dart';
+import 'package:symptombridge/records/audit.dart';
 import 'package:symptombridge/lang.dart';
 import 'package:symptombridge/main.dart';
 import 'package:symptombridge/records/fhir.dart';
@@ -39,6 +41,7 @@ void main() {
     ClinicianAccess.instance.signOut();
     Inbox.instance.clear();
     Records.instance.reset();
+    Audit.instance.reset();
   });
 
   testWidgets("the patient's home has no way into the clinician's screen without the code", (tester) async {
@@ -59,7 +62,7 @@ void main() {
     await phone(tester, const SymptomBridgeApp());
     await tester.tap(find.text('Área do profissional de saúde'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Demonstração: entrar com o código'));
+    await tester.tap(find.textContaining('Demonstração: entrar como').first);
     await tester.pumpAndSettle();
     expect(find.text('Nova consulta'), findsOneWidget);
   });
@@ -257,6 +260,7 @@ void main() {
     await tester.pump();
     expect(files.lastPrinted, contains('Reavaliar.'));
 
+    ClinicianAccess.instance.signIn(ClinicianAccess.demoCode);
     await phone(tester, const PatientsScreen(), size: const Size(2400, 1600));
     await tester.tap(find.byTooltip('Exportar histórico (JSON)'));
     await tester.pump();
@@ -446,6 +450,33 @@ void main() {
     expect(find.textContaining('Padrão ao longo do tempo', findRichText: true), findsOneWidget);
     expect(find.text('Linha do tempo de sintomas'), findsOneWidget);
     expect(find.text('Manchas na pele'), findsOneWidget);
+  });
+
+  test('access: each clinician sees only the patients in their care, emergency access opens all and is logged', () {
+    loadDemo(Lang.pt);
+    final access = ClinicianAccess.instance;
+    access.signInAs(rheumatologist);
+    final visible = [for (final p in Records.instance.patients) if (access.canSee(p)) p.name];
+    expect(visible, ['Inês Ferreira'], reason: 'the rheumatologist only sees the patient referred to her care team');
+    access.startBreakGlass('Patient collapsed in the waiting room');
+    expect(Records.instance.patients.every(access.canSee), isTrue);
+    expect(Audit.instance.events.first.action, 'break_glass');
+    expect(Audit.instance.events.first.who, rheumatologist.id);
+    access.signOut();
+    access.signInAs(familyDoctor);
+    expect(access.breakGlass, isFalse, reason: 'emergency access ends at sign-out');
+    expect(Records.instance.patients.every(access.canSee), isTrue, reason: 'the family doctor looks after everyone here');
+  });
+
+  testWidgets('access log: opening a pre-visit is recorded with who and which patient', (tester) async {
+    loadDemo(Lang.pt);
+    ClinicianAccess.instance.signInAs(familyDoctor);
+    await phone(tester, const ClinicianHome(), size: const Size(2400, 6000));
+    await tester.tap(find.textContaining('Inês Ferreira').first);
+    await tester.pumpAndSettle();
+    final opened = Audit.instance.events.firstWhere((e) => e.action == 'open_previsit');
+    expect(opened.who, familyDoctor.id);
+    expect(Records.instance.patient(opened.patientId!)?.name, 'Inês Ferreira');
   });
 
   test('pre-visit questions agree with a woman in Portuguese', () {

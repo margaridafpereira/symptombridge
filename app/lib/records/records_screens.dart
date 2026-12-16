@@ -5,6 +5,8 @@ import 'package:symptom_engine/symptom_engine.dart' show BodySystem, Lang, Patte
 import '../lang.dart';
 import '../session.dart';
 import '../theme.dart';
+import '../clinician/access.dart';
+import 'audit.dart';
 import 'fhir.dart';
 import 'files.dart';
 import 'records.dart';
@@ -47,7 +49,9 @@ class _PatientDialogState extends State<_PatientDialog> {
       setState(() => _error = l.pick('Ano de nascimento inválido.', 'Invalid birth year.'));
       return;
     }
-    Navigator.pop(context, Records.instance.findOrCreate(name: name, healthNumber: _number.text, birthYear: year));
+    // A pre-visit goes to the family doctor; a clinician who opens a record looks after that patient.
+    final team = [widget.clinician ? (ClinicianAccess.instance.current ?? familyDoctor).id : familyDoctor.id];
+    Navigator.pop(context, Records.instance.findOrCreate(name: name, healthNumber: _number.text, birthYear: year, careTeam: team));
   }
 
   @override
@@ -177,6 +181,7 @@ class _ReportScreenState extends State<ReportScreen> {
       plan: _plan.text,
     );
     Records.instance.saveReport(saved);
+    Audit.instance.log('save_report', patientId: p.id);
     _draft = saved;
     final l = _draft.lang;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -344,6 +349,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
     final now = DateTime.now();
     final stamp = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     downloadText('symptombridge-historico-$stamp.json', Records.instance.exportJson());
+    Audit.instance.log('export_history');
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -362,6 +368,7 @@ class _PatientsScreenState extends State<PatientsScreen> {
       final raw = await pickTextFile();
       if (raw == null) return;
       final n = Records.instance.importJson(raw);
+      Audit.instance.log('import_history', detail: '${n.patients} + ${n.reports}');
       message = n.patients + n.reports == 0
           ? l.pick('Nada de novo: tudo o que o ficheiro tem já estava neste browser.',
               'Nothing new: everything in the file was already in this browser.')
@@ -375,6 +382,37 @@ class _PatientsScreenState extends State<PatientsScreen> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Emergency ("break-glass") access: every patient, with a reason, logged.
+  Future<void> _breakGlass() async {
+    final l = context.lang;
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.pick('Acesso de emergência', 'Emergency access')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(l.pick('Dá acesso a todos os doentes até sair. O motivo e cada acesso ficam registados.',
+              'Opens every patient until you sign out. The reason and every access are logged.')),
+          const SizedBox(height: 12),
+          TextField(
+            controller: reason,
+            autofocus: true,
+            decoration: InputDecoration(labelText: l.pick('Motivo', 'Reason'), border: const OutlineInputBorder()),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.pick('Cancelar', 'Cancel'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.alarm),
+            onPressed: () => Navigator.pop(context, reason.text.trim().isNotEmpty),
+            child: Text(l.pick('Abrir', 'Open')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) setState(() => ClinicianAccess.instance.startBreakGlass(reason.text.trim()));
   }
 
   @override
@@ -393,6 +431,12 @@ class _PatientsScreenState extends State<PatientsScreen> {
               onPressed: Records.instance.patients.isEmpty ? null : _export,
             ),
           ),
+          if (!ClinicianAccess.instance.breakGlass)
+            IconButton(
+              tooltip: context.tr('Acesso de emergência a todos os doentes', 'Emergency access to every patient'),
+              icon: const Icon(Icons.lock_open_outlined),
+              onPressed: _breakGlass,
+            ),
           const LangButton(),
         ]),
         body: Center(
@@ -402,9 +446,31 @@ class _PatientsScreenState extends State<PatientsScreen> {
               listenable: Records.instance,
               builder: (context, _) {
                 final q = _query.toLowerCase();
-                final all = Records.instance.patients;
+                final access = ClinicianAccess.instance;
+                final everyone = Records.instance.patients;
+                // Only the patients in this clinician's care, unless emergency access is on.
+                final all = everyone.where(access.canSee).toList();
+                final hidden = everyone.length - all.length;
                 final shown = all.where((p) => p.name.toLowerCase().contains(q) || (p.healthNumber ?? '').contains(q)).toList();
                 return ListView(padding: const EdgeInsets.all(20), children: [
+                  if (access.breakGlass)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: C.alarm.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10), border: Border.all(color: C.alarm)),
+                      child: Text(context.tr('Acesso de emergência ativo: vê todos os doentes, e cada acesso fica registado.',
+                          'Emergency access on: every patient is visible, and every access is logged.'),
+                          style: const TextStyle(color: C.alarm, fontWeight: FontWeight.w600)),
+                    )
+                  else if (hidden > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        context.tr('A mostrar os doentes ao seu cuidado. $hidden doente(s) de outras equipas não aparecem.',
+                            'Showing the patients in your care. $hidden patient(s) of other care teams are hidden.'),
+                        style: const TextStyle(color: C.muted, fontSize: 13),
+                      ),
+                    ),
                   TextField(
                     onChanged: (v) => setState(() => _query = v.trim()),
                     decoration: InputDecoration(
@@ -455,7 +521,10 @@ class _PatientTile extends StatelessWidget {
           if (last != null) l.pick('último: ${formatDate(last.createdAt)}', 'last: ${formatDate(last.createdAt)}'),
         ].where((s) => s.isNotEmpty).join(' · ')),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PatientScreen(patientId: patient.id))),
+        onTap: () {
+          Audit.instance.log('open_record', patientId: patient.id);
+          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PatientScreen(patientId: patient.id)));
+        },
       ),
     );
   }
@@ -610,6 +679,7 @@ class ReportView extends StatelessWidget {
                 tooltip: l.pick('Imprimir ou guardar em PDF', 'Print or save as PDF'),
                 icon: const Icon(Icons.print_outlined),
                 onPressed: () {
+                  Audit.instance.log('print_report', patientId: p.id);
                   if (!printHtml(r.toHtml(p))) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                       content: Text(l.pick('O browser bloqueou a janela. Permita pop-ups para este site.',
@@ -625,6 +695,7 @@ class ReportView extends StatelessWidget {
                   final d = r.createdAt;
                   final day = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
                   downloadText('relatorio-fhir-$day.json', reportToFhir(r, p), mime: 'application/fhir+json');
+                  Audit.instance.log('export_fhir', patientId: p.id);
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(SnackBar(

@@ -9,7 +9,7 @@ import 'storage.dart';
 /// A patient as the clinic knows them. The health number (número de utente)
 /// is what ties visits together; without it, the same name and birth year do.
 class Patient {
-  Patient({required this.id, required this.name, this.healthNumber, this.birthYear, required this.createdAt});
+  Patient({required this.id, required this.name, this.healthNumber, this.birthYear, required this.createdAt, this.careTeam = const []});
 
   final String id;
   final String name;
@@ -17,7 +17,14 @@ class Patient {
   final int? birthYear;
   final DateTime createdAt;
 
+  /// The clinicians who look after this patient (demo access rule: only they
+  /// see the record). Empty in records from before the rule: visible to all.
+  final List<String> careTeam;
+
   int? ageOn(DateTime day) => birthYear == null ? null : day.year - birthYear!;
+
+  Patient withCareTeam(List<String> team) =>
+      Patient(id: id, name: name, healthNumber: healthNumber, birthYear: birthYear, createdAt: createdAt, careTeam: team);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -25,6 +32,7 @@ class Patient {
         if (healthNumber != null) 'healthNumber': healthNumber,
         if (birthYear != null) 'birthYear': birthYear,
         'createdAt': createdAt.toIso8601String(),
+        if (careTeam.isNotEmpty) 'careTeam': careTeam,
       };
 
   factory Patient.fromJson(Map<String, dynamic> j) => Patient(
@@ -33,6 +41,7 @@ class Patient {
         healthNumber: j['healthNumber'] as String?,
         birthYear: j['birthYear'] as int?,
         createdAt: DateTime.parse(j['createdAt'] as String),
+        careTeam: (j['careTeam'] as List? ?? const []).cast<String>(),
       );
 }
 
@@ -388,7 +397,11 @@ class Records extends ChangeNotifier {
 
   /// The same health number is the same patient; without one, the same name
   /// and birth year are.
-  Patient findOrCreate({required String name, String? healthNumber, int? birthYear}) {
+  ///
+  /// [careTeam] joins the given clinicians to the patient's care team (a
+  /// pre-visit goes to the family doctor; a clinician who opens a new record
+  /// looks after that patient).
+  Patient findOrCreate({required String name, String? healthNumber, int? birthYear, List<String> careTeam = const []}) {
     _load();
     final n = name.trim();
     final hn = (healthNumber?.trim().isEmpty ?? true) ? null : healthNumber!.trim();
@@ -396,8 +409,21 @@ class Records extends ChangeNotifier {
     final existing = _patients.values.where((p) => hn != null
         ? p.healthNumber == hn
         : (p.healthNumber == null && norm(p.name) == norm(n) && p.birthYear == birthYear));
-    if (existing.isNotEmpty) return existing.first;
-    final p = Patient(id: newId(), name: n, healthNumber: hn, birthYear: birthYear, createdAt: DateTime.now());
+    if (existing.isNotEmpty) {
+      final p = existing.first;
+      final missing = careTeam.where((c) => !p.careTeam.contains(c)).toList();
+      return missing.isEmpty || p.careTeam.isEmpty ? p : setCareTeam(p.id, [...p.careTeam, ...missing]);
+    }
+    final p = Patient(id: newId(), name: n, healthNumber: hn, birthYear: birthYear, createdAt: DateTime.now(), careTeam: careTeam);
+    _patients[p.id] = p;
+    _save();
+    return p;
+  }
+
+  /// Who looks after this patient, replacing the team.
+  Patient setCareTeam(String patientId, List<String> team) {
+    _load();
+    final p = _patients[patientId]!.withCareTeam(team);
     _patients[p.id] = p;
     _save();
     return p;

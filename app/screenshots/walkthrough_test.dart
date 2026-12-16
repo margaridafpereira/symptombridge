@@ -139,7 +139,12 @@ void main() {
     await _shot(tester, ms: 900);
     await _tap(tester, find.textContaining('Demo: sign in'));
 
+    _caption = 'Each clinician sees only the patients in their care';
+    await _shot(tester, ms: 1800);
     _caption = 'Pre-visits waiting, emergencies first';
+    // The access log card pushes the inbox down: bring it into view.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+    await tester.pump(const Duration(milliseconds: 200));
     await _shot(tester, ms: 2200);
     await _tap(tester, find.textContaining('Inês Ferreira').last);
 
