@@ -60,7 +60,7 @@ Health data asks for more than a prototype needs. Here, the clinicians, the acce
 | **Traceability** | An access log in the app: who opened, saved, printed or exported what, and every call to the AI model with its size, per clinician. Kept in the browser, so it can be cleared. | An audit log of every read, change and export: who, when, which patient. Every model call logged with the model version, the size of the request and its cost, per clinician and per service, with alerts on unusual access. |
 | **Database** | The browser, on one device. The real schema, with access rules and the audit log, is in [db/schema.sql](db/schema.sql). | A server-side database in the EU, encrypted at rest and in transit, separated per institution, with backups, retention rules and the GDPR rights (access, correction, erasure). |
 | **Clinical record** | Reports export as FHIR R4, with SNOMED CT codes. | FHIR APIs into SClínico and hospital systems. |
-| **Regulation** | Not a medical device (see the note at the end). | Classification and certification under the EU Medical Device Regulation, a data protection impact assessment, and monitoring after launch. |
+| **Regulation** | Not a medical device (see the disclaimer at the end). | Classification and certification under the EU Medical Device Regulation, a data protection impact assessment, and monitoring after launch. |
 | **The model** | Gemini's free tier. | MedGemma 2 inside the institution (see below), evaluated on how patients actually talk. |
 
 ## Next steps and ideas
@@ -91,6 +91,6 @@ cd engine && dart test            # rules, evaluation sets, report in eval/repor
 cd ../app && flutter run -d chrome
 ```
 
-## Note
+## Disclaimer
 
 SymptomBridge is a portfolio prototype. It is not a medical device and must not be used with real patients or real health data: every patient in it is made up. Its suggestions are decision support for qualified healthcare professionals, who remain responsible for every clinical decision.
