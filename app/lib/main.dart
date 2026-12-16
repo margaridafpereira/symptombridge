@@ -28,12 +28,21 @@ class SymptomBridgeApp extends StatelessWidget {
           theme: buildTheme(),
           // ?caso=c01 (or e01 in English) opens that example in the
           // consultation, after the clinician sign-in. ?demo opens the
-          // clinician area with made-up patients. ?lang=en|pt picks the language.
-          home: switch (Uri.base.queryParameters['caso']) {
-            final String id => ClinicianSignIn(then: ConsultScreen(exampleId: id)),
-            null when Uri.base.queryParameters.containsKey('demo') => const ClinicianSignIn(then: ClinicianHome()),
-            null => const HomeScreen(),
+          // clinician sign-in with made-up patients. ?lang=en|pt picks the
+          // language. Either way the home screen sits underneath, so back and
+          // sign out always have somewhere to go.
+          onGenerateInitialRoutes: (_) {
+            final params = Uri.base.queryParameters;
+            final caso = params['caso'];
+            return [
+              MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+              if (caso != null)
+                MaterialPageRoute<void>(builder: (_) => ClinicianSignIn(then: ConsultScreen(exampleId: caso)))
+              else if (params.containsKey('demo'))
+                MaterialPageRoute<void>(builder: (_) => const ClinicianSignIn(then: ClinicianHome())),
+            ];
           },
+          onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
         ),
       );
 }
