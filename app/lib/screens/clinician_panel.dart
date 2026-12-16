@@ -41,6 +41,11 @@ class ClinicianPanel extends StatelessWidget {
           for (final f in a.redFlags) _RedFlagCard(flag: f),
           const SizedBox(height: 8),
         ],
+        if (patientStory(e, session.lang) case final story when story.length >= 2)
+          _Section(
+            title: tr('A história do doente', "The patient's story"),
+            child: _Story(lines: story),
+          ),
         _Facts(e: e),
         _Section(
           title: tr('O que o doente refere', 'What the patient reports'),
@@ -303,7 +308,10 @@ class _HypothesisCard extends StatelessWidget {
           ],
           if (workupFor(h.condition) case final w?) ...[
             const SizedBox(height: 8),
-            _Line(lang.pick('Exames a considerar', 'Tests to consider'), w.tests(lang), C.text),
+            // What to order first, then what only some patients need.
+            if (w.first(lang).isNotEmpty) _Line(lang.pick('Pedir primeiro', 'Order first'), w.first(lang), C.text),
+            if (w.ifNeeded(lang).isNotEmpty)
+              _Line(w.first(lang).isEmpty ? lang.pick('Exames', 'Tests') : lang.pick('Se necessário', 'If needed'), w.ifNeeded(lang), C.muted),
             if (!emergency && w.treatment(lang).isNotEmpty)
               _Line(lang.pick('Tratamento habitual', 'Usual treatment'), w.treatment(lang), C.text),
           ],
@@ -490,6 +498,29 @@ class _Hint extends StatelessWidget {
           const Icon(Icons.hearing, color: C.primary),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: const TextStyle(color: C.muted))),
+        ]),
+      );
+}
+
+/// The patient's story in the order a clinician writes it up.
+class _Story extends StatelessWidget {
+  const _Story({required this.lines});
+  final List<(String, String)> lines;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.line)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (label, value) in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 130, child: Text(label, style: const TextStyle(color: C.muted, fontSize: 13, fontWeight: FontWeight.w600))),
+                Expanded(child: Text(value, style: const TextStyle(fontSize: 13.5, height: 1.35))),
+              ]),
+            ),
         ]),
       );
 }

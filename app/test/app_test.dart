@@ -66,7 +66,8 @@ void main() {
 
   testWidgets('consultation: a cardiac story raises the red flag on the clinician panel', (tester) async {
     final session = Session();
-    await phone(tester, ConsultScreen(session: session), size: const Size(2400, 1600));
+    // Tall enough for the whole panel: the patient's story now sits above the hypotheses.
+    await phone(tester, ConsultScreen(session: session), size: const Size(2400, 6000));
     session.load('Doente: Tenho um aperto no peito que vai para o braço esquerdo.\nMédico: Tem suores?\nDoente: Sim, suores frios.');
     await tester.pump();
     expect(find.text('Possível síndrome coronária aguda'), findsOneWidget);
@@ -76,11 +77,12 @@ void main() {
 
   testWidgets('consultation: tests for each hypothesis, usual treatment only when nothing is an emergency', (tester) async {
     final simple = Session();
-    await phone(tester, ConsultScreen(session: simple), size: const Size(2400, 1600));
+    await phone(tester, ConsultScreen(session: simple), size: const Size(2400, 6000));
     simple.load('Doente: Tenho dor de cabeça dos dois lados, tipo aperto, há dois dias.\nMédico: Tem febre?\nDoente: Não.');
     await tester.pump();
     expect(find.textContaining('Tratamento habitual', findRichText: true), findsWidgets);
-    expect(find.textContaining('Exames a considerar', findRichText: true), findsWidgets);
+    expect(find.textContaining('Pedir primeiro', findRichText: true), findsWidgets);
+    expect(find.text('A história do doente'), findsOneWidget);
 
     final cardiac = Session();
     // Tall enough that the whole panel is built, red flag card included.

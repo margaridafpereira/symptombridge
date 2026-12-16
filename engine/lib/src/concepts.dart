@@ -101,7 +101,7 @@ const concepts = <Concept>[
 
   // Neuro
   Concept('headache', 'Headache', 'Dor de cabeça', [
-    r'dor(es)? de cabeca', r'cefaleia', r'cabeca .{0,12}(doi|a doer|a estalar|estala)',
+    r'dor(es)? de cabeca', r'cefaleia', r'cabeca .{0,12}(doi|a doer|a estalar|estala)', r'doi(-me|-lhe)? (a|muito a) cabeca',
   ], snomed: '25064002', askEn: 'Any headache?', askPt: 'Tem dor de cabeça?'),
   Concept('sudden_onset', 'Sudden onset', 'Início súbito', [
     r'de repente', r'subit\w*', r'repentin\w*', r'(do nada|num instante|de um momento para o outro)',

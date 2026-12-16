@@ -88,7 +88,49 @@ class PatternAlert {
         'Consider an underlying cause and referral.',
       )}';
   }
+
+  /// A first look for the common cause, as general guidance: what the
+  /// clinician might order. Crossing systems gets the classic screen for a
+  /// systemic (autoimmune or inflammatory) cause; a complaint that keeps
+  /// coming back gets what that complaint usually needs.
+  List<String> tests(Lang l) {
+    final out = <String>[];
+    void add(List<String> pt, List<String> en) {
+      for (final t in l == Lang.pt ? pt : en) {
+        if (!out.contains(t)) out.add(t);
+      }
+    }
+
+    if (crossing) {
+      add(['Hemograma', 'VS e PCR', 'ANA (anticorpos antinucleares)', 'Urina II e função renal', 'TSH'],
+          ['Blood count', 'ESR and CRP', 'ANA (antinuclear antibodies)', 'Urinalysis and kidney function', 'TSH']);
+    }
+    for (final c in recurring) {
+      final t = _recurringTests[c.id];
+      if (t != null) add(t.$1, t.$2);
+    }
+    return out;
+  }
 }
+
+/// For a complaint that keeps coming back: what usually comes first.
+const _recurringTests = <String, (List<String>, List<String>)>{
+  'headache': (
+    ['Exame neurológico completo', 'Imagem se mudança de padrão ou sinais de alarme'],
+    ['Full neurological examination', 'Imaging if the pattern changes or red flags'],
+  ),
+  'fatigue': (['Hemograma', 'TSH', 'Ferritina e vitamina B12', 'Glicemia'], ['Blood count', 'TSH', 'Ferritin and vitamin B12', 'Blood glucose']),
+  'abdominal_pain': (
+    ['Hemograma e PCR', 'Serologia da doença celíaca', 'Calprotectina fecal'],
+    ['Blood count and CRP', 'Coeliac serology', 'Faecal calprotectin'],
+  ),
+  'diarrhea': (['Calprotectina fecal', 'Serologia da doença celíaca'], ['Faecal calprotectin', 'Coeliac serology']),
+  'palpitations': (['ECG', 'Holter de 24 horas', 'TSH e hemograma'], ['ECG', '24-hour Holter', 'TSH and blood count']),
+  'dizziness': (['Tensão arterial deitado e de pé', 'ECG', 'Hemograma'], ['Lying and standing blood pressure', 'ECG', 'Blood count']),
+  'cough': (['Radiografia do tórax', 'Espirometria'], ['Chest X-ray', 'Spirometry']),
+  'rash': (['Avaliação por dermatologia', 'ANA se houver queixas noutros sistemas'], ['Dermatology review', 'ANA if other systems are involved']),
+  'low_back_pain': (['Rever sinais de alarme', 'VS e PCR se dor de noite ou rigidez matinal'], ['Check the red flags', 'ESR and CRP if night pain or morning stiffness']),
+};
 
 const minVisits = 3;
 

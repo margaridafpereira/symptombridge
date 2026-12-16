@@ -17,10 +17,22 @@ class Workup {
 
   List<String> tests(Lang l) => l == Lang.pt ? testsPt : testsEn;
 
+  /// Tests in order of value: what to order first, then what only some
+  /// patients need ("if…", "only if…", "usually none"), as a clinician would
+  /// sequence them. The split reads the wording, so a test written as a
+  /// condition is never presented as routine.
+  List<String> first(Lang l) => [for (final t in tests(l)) if (!_conditional(t, l)) t];
+  List<String> ifNeeded(Lang l) => [for (final t in tests(l)) if (_conditional(t, l)) t];
+
   /// Empty for a condition that must not be missed: that one is treated
   /// once confirmed, not from a list.
   List<String> treatment(Lang l) => l == Lang.pt ? treatmentPt : treatmentEn;
 }
+
+final _conditionalPt = RegExp(r'(^|\s)(se|só)\s|em regra|nenhum|sem (imagem|análises)|por rotina', caseSensitive: false);
+final _conditionalEn = RegExp(r'\b(if|only)\b|usually|^none\b|no routine', caseSensitive: false);
+
+bool _conditional(String test, Lang l) => (l == Lang.pt ? _conditionalPt : _conditionalEn).hasMatch(test);
 
 Workup? workupFor(Condition c) => _workups[c.id];
 

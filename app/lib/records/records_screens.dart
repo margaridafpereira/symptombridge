@@ -732,6 +732,10 @@ class PatternCard extends StatelessWidget {
                 text: '${l.pick('Padrão ao longo do tempo', 'Pattern over time')}: ',
                 style: const TextStyle(fontWeight: FontWeight.w800, color: C.urgent)),
             TextSpan(text: alert.text(l)),
+            if (alert.tests(l).isNotEmpty) ...[
+              TextSpan(text: '\n${l.pick('Para começar: ', 'To start with: ')}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              TextSpan(text: alert.tests(l).join(', ')),
+            ],
           ]), style: TextStyle(fontSize: compact ? 12.5 : 14, height: 1.35)),
         ),
       ]),

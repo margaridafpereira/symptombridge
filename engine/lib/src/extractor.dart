@@ -145,7 +145,7 @@ final _grammar = {
     male: RegExp(r'\bsou (um )?(homem|rapaz|senhor)\b|\bsexo masculino\b'),
     female: RegExp(r'\bsou (uma )?(mulher|rapariga|senhora)\b|\bsexo feminino\b'),
     temperature: RegExp(r'\b(3[5-9]|4[0-2])([.,](\d))?\s*(graus|º|°)'),
-    severity: RegExp(r'\b(\d{1,2})\s*(em|de|numa escala de|sobre)\s*10\b'),
+    severity: RegExp(r'\b(\d{1,2})\s*(em|de|numa escala de|sobre|/)\s*10\b'),
     durations: RegExp(
       r'\b(ha|desde ha|faz) (\d+|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|meia|algumas|poucas) (minutos?|horas?|dias?|semanas?|meses|mes|anos?)\b'
       r'|\bdesde (ontem|anteontem|hoje|esta manha|a noite passada|o fim de semana)\b',
