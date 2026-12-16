@@ -15,6 +15,7 @@ export 'src/lang.dart';
 export 'src/red_flags.dart';
 export 'src/understanding.dart';
 export 'src/patterns.dart';
+export 'src/privacy.dart';
 export 'src/workup.dart';
 
 /// Everything the clinician's screen shows for one patient.

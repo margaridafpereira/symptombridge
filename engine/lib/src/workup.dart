@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'differential.dart';
 import 'lang.dart';
+import 'privacy.dart';
 
 /// What a clinician usually orders and, for conditions that aren't
 /// dangerous, the usual first-line treatment. General guidance written into
@@ -249,7 +250,7 @@ Future<List<ModelNote>> askWorkupNotes(
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'lang': lang.name,
-              'transcript': transcript,
+              'transcript': redactIdentifiers(transcript),
               'hypotheses': hypotheses,
               'redFlags': redFlags,
               'emergency': emergency,

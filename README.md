@@ -24,6 +24,7 @@ In a hurry? [The seven steps in 25 seconds](docs/demo.gif).
 
 - **Nothing to take on trust.** Every finding shows the exact words it came from.
 - **Safety by design.** Red flags come from simple, auditable clinical rules. The AI model can add what the rules missed, never remove what they found, and every addition must quote the transcript.
+- **Private by default.** Names, health numbers, phones and other identifiers are stripped on the device before anything reaches the AI model.
 - **Any model.** The language model sits behind a single interface. The demo runs on Gemini's free tier; it's built to run on stronger, specialised clinical models.
 - **Ready for the record.** Reports export as HL7 FHIR R4, with findings coded in SNOMED CT, and print as PDF.
 - **Voice first, in European Portuguese and English.** Speech recognition, an ElevenLabs voice agent for the pre-visit, and Scribe to transcribe a whole consultation.
@@ -38,12 +39,22 @@ In a hurry? [The seven steps in 25 seconds](docs/demo.gif).
 
 ## Where it stands
 
-A working prototype, not a medical device. Clinical rules cover the most common presenting complaints, with red flags drawn from widely taught discriminators. A real deployment would need:
+A working prototype, not a medical device. Clinical rules cover the most common presenting complaints, with red flags drawn from widely taught discriminators.
 
-- **integration** with the clinical record (FHIR is the first step; SClínico and hospital systems next);
-- **certification** under the EU Medical Device Regulation, since it suggests hypotheses to clinicians;
-- **data protection** for health data: institutional sign-in, encrypted storage, an audit log and processing agreements (this demo keeps everything in the browser);
-- **a stronger model**, evaluated on real-world phrasing.
+## From prototype to hospital
+
+Health data asks for more than a demo needs. What's already in place, and what a real deployment would add:
+
+| | In the demo today | In a real deployment |
+|---|---|---|
+| **What the AI model sees** | Only the clinical story. Names, health and tax numbers, phones, emails, dates and postcodes are stripped on the device before every model call ([engine/lib/src/privacy.dart](engine/lib/src/privacy.dart)); the rules on the device still read everything. | A model under a data processing agreement, hosted in the EU or in the institution's own cloud, with no training on patient data and no retention. |
+| **Anonymisation** | Identifiers stay off the model, as above. | Pseudonymous patient IDs end to end: the identity lives only in the clinical record. De-identified data for evaluation and improvement. |
+| **Who sees which patient** | A shared demo code. | Institutional single sign-on with two factors. Role-based access: each clinician sees the patients under their care (their service, their appointments), patients only their own data, and emergency "break-glass" access always logged. |
+| **Traceability** | Not recorded. | An audit log of every read, change and export: who, when, which patient. Every model call logged with the model version, the size of the request and its cost, per clinician and per service, with alerts on unusual access. |
+| **Database** | The browser, on one device. | A server-side database in the EU, encrypted at rest and in transit, separated per institution, with backups, retention rules and the GDPR rights (access, correction, erasure). |
+| **Clinical record** | Reports export as FHIR R4, with SNOMED CT codes. | FHIR APIs into SClínico and hospital systems. |
+| **Regulation** | Not a medical device. | Classification and certification under the EU Medical Device Regulation, a data protection impact assessment, and monitoring after launch. |
+| **The model** | Gemini's free tier. | A stronger clinical model, evaluated on how patients actually talk. |
 
 ## Under the hood
 

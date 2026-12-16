@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'concepts.dart';
 import 'extractor.dart';
 import 'lang.dart';
+import 'privacy.dart';
 
 /// What a language model read in the transcript, before we trust it.
 class ModelFinding {
@@ -52,7 +53,8 @@ class WorkerUnderstander implements Understander {
   @override
   Future<List<ModelFinding>> understand(String transcript) async {
     final body = jsonEncode({
-      'transcript': transcript,
+      // Identifiers stay on the device; the model reads the clinical story.
+      'transcript': redactIdentifiers(transcript),
       'concepts': [for (final c in concepts) {'id': c.id, 'label': '${c.pt} (${c.en})'}],
     });
     final r = await _client
